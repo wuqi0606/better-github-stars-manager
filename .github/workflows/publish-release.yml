@@ -82,7 +82,7 @@ jobs:
           node -e "const fs = require('node:fs'); const version = process.env.VERSION; const manifest = JSON.parse(fs.readFileSync('dist/manifest.json', 'utf8')); if (manifest.manifest_version !== 3 || manifest.version !== version) throw new Error('dist manifest mismatch');"
           mkdir -p release-assets
           (cd dist && zip -qrX "../release-assets/better-github-stars-manager-${VERSION}.zip" .)
-          unzip -t release-assets/better-github-stars-manager-${VERSION}.zip
+          unzip -t "release-assets/better-github-stars-manager-${VERSION}.zip"
           (cd release-assets && sha256sum ./*.zip > SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
 
@@ -97,8 +97,8 @@ jobs:
 
           1. 下载 \`better-github-stars-manager-${VERSION}.zip\`，并解压到一个固定文件夹（安装后不要删除或移动该文件夹）。
           2. Chrome 打开 \`chrome://extensions\`；Edge 打开 \`edge://extensions\`。
-          3. 开启页面中的“开发者模式”。
-          4. 点击“加载已解压的扩展程序”，选择解压后的文件夹。
+          3. 开启页面中的「开发者模式」。
+          4. 点击「加载已解压的扩展程序」，选择解压后的文件夹。
 
           同一个 ZIP 同时适用于 Chrome / Chromium 和 Microsoft Edge。
 
