@@ -43,20 +43,16 @@ Apply this repo's frontend conventions before changing UI code. Keep changes sco
 - Use semantic color classes (`bg-background`, `text-foreground`, `border-border`, `bg-primary`) instead of hardcoded palette classes.
 - If adding a new semantic color, update both light and dark CSS variables and map it in `tailwind.config.js`.
 - Preserve the GitHub-native black/white theme: `--primary` is the near-black/near-white inversion token.
+- Use the shared `Button` variant borders and hover states directly. Do not override them with ad-hoc `hover:border-primary`; in dark theme `--primary` is near-white and produces unintended white hover outlines.
 
 ## Motion Rules
 
 - Use existing motion classes in `src/ui/styles/motion.css` before adding new ones.
-- Keep motion subtle and functional: opacity, transform, grid row expansion, caret movement, and token-based color transitions.
+- Keep motion subtle and functional: opacity, transform, and token-based color transitions.
 - Always include reduced-motion behavior for new animation or transition classes.
 - Avoid multiple animation layers fighting on the same element; for icon swaps, use `ActionIcon` and the existing success/spinner primitives.
-- For layout editing, preserve these invariants:
-  - edit chrome expands with `gsm-edit-chrome-wrap`;
-  - hidden tray expands with `gsm-tray-zone`;
-  - header controls animate with `gsm-gear-in`;
-  - drag ghost uses `gsm-drag-ghost`;
-  - restore/drop caret uses `gsm-insert-caret`;
-  - column restore flash uses `gsm-flash-col`.
+- Transient sync progress and helper feedback must not insert in-flow rows that change toolbar or header height and squeeze the list below. Keep progress on the existing action button plus an absolute edge indicator, and render feedback as an absolute toast overlay.
+- Column settings open in a popover; do not reintroduce full-page edit chrome, drag ghosts, hidden trays, or restore-flash transitions.
 
 ## React Rules
 
@@ -68,24 +64,20 @@ Apply this repo's frontend conventions before changing UI code. Keep changes sco
 - Store transient drag/pointer state in the dedicated hook or refs when it should not trigger broad rerenders.
 - Avoid broad prop bags; pass explicit, named callbacks and state.
 
-## Layout Edit Rules
+## Column Settings Rules
 
 - Pure column layout math belongs in `src/ui/column-layout.ts`.
-- Behavior for layout editing belongs in `src/ui/hooks/use-column-layout-editor.ts`.
-- Layout edit chrome belongs in `src/ui/components/LayoutEditChrome.tsx`.
-- Do not put popover positioning, drag lifecycle, reduced-motion fade timing, or tray restore suppression back into `ManagerPanel`.
-- Preserve 01+04 parity when touching layout edit:
-  - entering edit mode uses the committed layout immediately;
-  - default/custom browsing crossfades without white-screen gaps;
-  - reduced motion takes the instant path;
-  - column popover stays above content and internal clicks do not close it before action;
-  - locked columns cannot hide;
-  - hidden tray order is canonical;
-  - tray drag-back has the 24px header buffer.
-- Switch between browse and edit as one table-shell transition; suppress per-grid column-width tweening while the shell settles.
-- Keep the Stars count column start-aligned in every layout context: default browse, editing, saved custom mode, and custom hover preview.
-  - Its header and row content should share the same alignment so switching modes does not create a visual jump.
-  - Do not add a layout-mode-specific Stars alignment prop; use the column definition as the shared source of truth.
+- Behavior for column settings belongs in `src/ui/hooks/use-column-layout-editor.ts`.
+- The column settings UI is the standard popover in `src/ui/components/ColumnConfigPanel.tsx`.
+- The toolbar exposes one column settings icon trigger; do not restore Default/Custom view tabs or preview labels.
+- Open the popover through the shared Radix `Popover` with `PortalProvider`; never portal it to `document.body` or render the old `LayoutEditChrome`.
+- Live preview applies draft column changes immediately; Save persists the custom layout, Cancel restores the saved layout, and Reset restores default column visibility/order.
+- Locked columns cannot be hidden; follow `DEFAULT_COLUMN_LAYOUT`/column definitions as the source of truth.
+- Column width resizing lives on the table header edge in browse mode: drag changes live widths and persists the custom layout on release; double-click and Enter auto-fit; ArrowLeft/ArrowRight resize from the keyboard. Do not gate resize handles behind the old full-page edit state.
+- Keep the Stars count column start-aligned in every layout context so column changes do not create a visual jump.
+- While the popover is open, toolbar controls stay interactive; only the column trigger reflects open state. Do not tie `layoutEditing` to disabling or dimming unrelated toolbar buttons.
+- Effective layout is the saved custom layout, falling back to `DEFAULT_COLUMN_LAYOUT`; `columnLayoutMode` is kept only for config compatibility.
+- Respect reduced motion for any transitions around column changes.
 
 ## Shadow Root Rules
 

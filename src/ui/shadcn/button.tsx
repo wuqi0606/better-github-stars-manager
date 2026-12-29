@@ -15,7 +15,7 @@ const buttonVariants = cva(
         // Black/white inverted button. Dark theme: white bg→black on hover.
         // Light theme: black bg→white on hover. Achieves the "hover reverse".
         default:
-          'bg-primary text-primary-foreground hover:bg-background hover:text-foreground hover:border-border',
+          'border border-transparent bg-primary text-primary-foreground hover:bg-background hover:text-foreground hover:border-border',
         outline:
           'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
         secondary:

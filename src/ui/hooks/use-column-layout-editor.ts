@@ -145,9 +145,10 @@ export function useColumnLayoutEditor(
   const suppressTrayClick = useRef(false);
 
   const customLayout = savedCustomLayout ?? DEFAULT_COLUMN_LAYOUT;
-  const browseTargetLayout = previewingCustomLayout || layoutMode === 'custom'
-    ? customLayout
-    : DEFAULT_COLUMN_LAYOUT;
+  const customLayoutRef = useRef(customLayout);
+  customLayoutRef.current = customLayout;
+  const resizingBrowseRef = useRef(false);
+  const browseTargetLayout = customLayout;
   const activeLayout = editingLayout ? draftLayout : renderedBrowseLayout;
   const showRepositoryOwner = activeLayout.showRepositoryOwner !== false;
   const showRepositoryAvatar = activeLayout.showRepositoryAvatar !== false;
@@ -200,9 +201,7 @@ export function useColumnLayoutEditor(
       if (options.hydrate && !isFirstConfigSync) return;
       const nextMode = normalizeColumnLayoutMode(config.columnLayoutMode);
       const nextCustomLayout = normalizeStoredColumnLayoutPreference(config.customColumnLayout);
-      const nextBrowseLayout = nextMode === 'custom'
-        ? nextCustomLayout ?? DEFAULT_COLUMN_LAYOUT
-        : DEFAULT_COLUMN_LAYOUT;
+      const nextBrowseLayout = nextCustomLayout ?? DEFAULT_COLUMN_LAYOUT;
       const shouldHydrateBrowseLayout = options.hydrate && isFirstConfigSync && !editingLayoutRef.current;
       configSynced.current = true;
       configLoaded.current = true;
@@ -403,7 +402,7 @@ export function useColumnLayoutEditor(
 
   const cancelLayoutEdit = () => {
     if (blockLayoutMutationDuringResize()) return;
-    const nextBrowseLayout = preEditMode.current === 'custom' ? customLayout : DEFAULT_COLUMN_LAYOUT;
+    const nextBrowseLayout = customLayout;
     startLayoutModeTableTransition();
     setDraftLayout(cloneColumnLayout(customLayout));
     setRenderedBrowseLayout(cloneColumnLayout(nextBrowseLayout));
@@ -431,6 +430,12 @@ export function useColumnLayoutEditor(
   const setColumnHidden = (id: ColumnId, hidden: boolean) => {
     if (blockLayoutMutationDuringResize()) return;
     setDraftLayout((current) => (hidden ? hideColumn(current, id) : restoreColumnWithMeasuredWidth(current, id)));
+  };
+
+  const moveDraftColumn = (id: ColumnId, targetIndex: number) => {
+    if (blockLayoutMutationDuringResize()) return;
+    if (COLUMN_DEFS[id].locked) return;
+    setDraftLayout((current) => moveColumn(current, id, targetIndex));
   };
 
   const setRepositoryOwnerVisible = (visible: boolean) => {
@@ -612,6 +617,20 @@ export function useColumnLayoutEditor(
     setLayoutDrag(null);
   };
 
+  const saveBrowseLayout = (next: ColumnLayout, action: string) => {
+    const nextSavedCustomLayout = layoutsEqual(next, DEFAULT_COLUMN_LAYOUT) ? null : next;
+    setSavedCustomLayout(nextSavedCustomLayout);
+    setDraftLayout(cloneColumnLayout(next));
+    setRenderedBrowseLayout(cloneColumnLayout(next));
+    setLayoutMode('custom');
+    void runtime.updatePreferences({
+      columnLayoutMode: 'custom',
+      customColumnLayout: nextSavedCustomLayout,
+    }).catch((error) => {
+      reportLayoutPersistenceFailure(action, error);
+    });
+  };
+
   const getLayoutResizeTool = () => {
     if (!layoutResizeToolRef.current) {
       layoutResizeToolRef.current = new LayoutResizeTool({
@@ -622,27 +641,44 @@ export function useColumnLayoutEditor(
         },
         getAdapter: () => layoutResizeLiveAdapterRef?.current ?? null,
         onCommit: (liveWidths) => {
+          if (resizingBrowseRef.current && !editingLayoutRef.current) {
+            const base = customLayoutRef.current;
+            saveBrowseLayout(normalizeColumnLayout({
+              ...base,
+              widths: { ...base.widths, ...liveWidths },
+            }), 'resize column');
+            return;
+          }
           setDraftLayout((current) => normalizeColumnLayout({
             ...current,
             widths: { ...current.widths, ...liveWidths },
           }));
         },
         onStart: () => setColumnMenuOpen(false),
+        onClear: () => {
+          resizingBrowseRef.current = false;
+        },
       });
     }
     return layoutResizeToolRef.current;
   };
 
   const beginColumnResize = (e: ReactPointerEvent<HTMLElement>, id: ColumnId) => {
-    if (!editingLayout || layoutResizeRef.current || layoutDragRef.current || COLUMN_DEFS[id].locked || e.button !== 0 || e.isPrimary === false) return;
+    if (layoutResizeRef.current || layoutDragRef.current || COLUMN_DEFS[id].locked || e.button !== 0 || e.isPrimary === false) return;
+    const inEdit = editingLayout;
+    if (!inEdit && !configLoaded.current) return;
+    const baseLayout = inEdit ? draftLayout : customLayoutRef.current;
     const frozenWidths = measureResizeSnapshot();
     if (!frozenWidths?.[id]) return;
-    getLayoutResizeTool().onPointerDown({
+    resizingBrowseRef.current = !inEdit;
+    if (!inEdit) setDraftLayout(cloneColumnLayout(baseLayout));
+    const started = getLayoutResizeTool().onPointerDown({
       event: e,
       id,
       frozenWidths,
-      defaultWidth: normalizedColumnWidth(id, draftLayout.widths?.[id]) ?? frozenWidths[id],
+      defaultWidth: normalizedColumnWidth(id, baseLayout.widths?.[id]) ?? frozenWidths[id],
     });
+    if (!started) resizingBrowseRef.current = false;
   };
 
   const moveColumnByKeyboard = (id: ColumnId, direction: -1 | 1) => {
@@ -660,18 +696,26 @@ export function useColumnLayoutEditor(
   };
 
   const resizeColumnByKeyboard = (id: ColumnId, direction: -1 | 1, largeStep = false) => {
-    if (!editingLayout || layoutResizeRef.current || layoutDragRef.current || COLUMN_DEFS[id].locked) return;
+    if (layoutResizeRef.current || layoutDragRef.current || COLUMN_DEFS[id].locked) return;
+    const inEdit = editingLayout;
+    if (!inEdit && !configLoaded.current) return;
+    const baseLayout = inEdit ? draftLayout : customLayout;
     const snapshot = measureResizeSnapshot();
-    const startWidth = normalizedColumnWidth(id, draftLayout.widths?.[id]) ?? snapshot?.[id];
+    const startWidth = normalizedColumnWidth(id, baseLayout.widths?.[id]) ?? snapshot?.[id];
     if (!snapshot || startWidth == null) return;
     const delta = direction * (largeStep ? COLUMN_KEYBOARD_RESIZE_LARGE_STEP_PX : COLUMN_KEYBOARD_RESIZE_STEP_PX);
-    setDraftLayout((current) => normalizeColumnLayout({
-      ...current,
+    const next = normalizeColumnLayout({
+      ...baseLayout,
       widths: {
-        ...current.widths,
+        ...baseLayout.widths,
         ...resizeSnapshot({ ...snapshot, [id]: startWidth }, id, delta, startWidth),
       },
-    }));
+    });
+    if (inEdit) {
+      setDraftLayout(next);
+    } else {
+      saveBrowseLayout(next, 'resize column by keyboard');
+    }
     setColumnMenuOpen(false);
   };
 
@@ -689,7 +733,9 @@ export function useColumnLayoutEditor(
 
   const autoFitColumnWidth = (id: ColumnId) => {
     if (blockLayoutMutationDuringResize()) return;
-    if (!editingLayout || COLUMN_DEFS[id].locked) return;
+    if (COLUMN_DEFS[id].locked) return;
+    const inEdit = editingLayout;
+    if (!inEdit && !configLoaded.current) return;
     const snapshot = measureResizeSnapshot();
     if (!snapshot?.[id]) return;
     const header = headerRef.current;
@@ -702,10 +748,16 @@ export function useColumnLayoutEditor(
         measuredWidth = Math.max(measuredWidth, cell.scrollWidth);
       });
     const targetWidth = clampColumnWidth(id, measuredWidth + 28);
-    setDraftLayout((current) => normalizeColumnLayout({
-      ...current,
-      widths: { ...current.widths, ...snapshot, [id]: targetWidth },
-    }));
+    const baseLayout = inEdit ? draftLayout : customLayout;
+    const next = normalizeColumnLayout({
+      ...baseLayout,
+      widths: { ...baseLayout.widths, ...snapshot, [id]: targetWidth },
+    });
+    if (inEdit) {
+      setDraftLayout(next);
+    } else {
+      saveBrowseLayout(next, 'auto fit column');
+    }
   };
 
   const finishLayoutDrag = (commit: boolean) => {
@@ -874,6 +926,7 @@ export function useColumnLayoutEditor(
     resetLayoutEdit,
     resetLayoutWidths,
     setColumnHidden,
+    moveDraftColumn,
     setRepositoryOwnerVisible,
     setRepositoryAvatarVisible,
     beginColumnDrag,

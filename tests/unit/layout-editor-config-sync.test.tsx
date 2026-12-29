@@ -318,7 +318,6 @@ function LayoutToolbarHarness() {
           layoutEditing={editor.editingLayout}
           layoutConfigReady={editor.layoutConfigReady}
           layoutEditReady={editor.layoutEditReady}
-          customLayoutDirty={editor.customLayoutDirty}
           customPreviewing={editor.previewingCustomLayout}
           hiddenColumnCount={editor.hiddenColumnCount}
           onLayoutModeChange={editor.setBrowseLayoutMode}
@@ -412,30 +411,6 @@ function applyHeaderRects(container: HTMLElement) {
     const cell = header.querySelector<HTMLElement>(`[data-header-col="${id}"]`);
     if (!cell) continue;
     setRect(cell, left, widths[id]);
-    left += widths[id] + 8;
-  }
-  setRect(header, 0, left - 8, 100, 32);
-}
-
-function applyManagerPanelHeaderRects(container: HTMLElement) {
-  const widths: Record<string, number> = {
-    repository: 240,
-    description: 280,
-    language: 80,
-    stars: 64,
-    updated: 84,
-    created: 84,
-    tags: 180,
-    favorite: 28,
-    notes: 20,
-  };
-  const header = container.querySelector<HTMLElement>('[data-table-head]');
-  if (!header) throw new Error('Expected manager panel head to render');
-  let left = 0;
-  for (const id of DEFAULT_COLUMN_LAYOUT.order) {
-    const cell = header.querySelector<HTMLElement>(`[data-header-col="${id}"]`);
-    if (!cell) continue;
-    setRect(cell, left, widths[id], 100, 32);
     left += widths[id] + 8;
   }
   setRect(header, 0, left - 8, 100, 32);
@@ -1061,7 +1036,7 @@ describe('layout editor config sync', () => {
     expect(activePointerId()).toBe(null);
   });
 
-  it('routes a real dblclick through ManagerPanel resize handle and auto-fits from measured DOM widths', async () => {
+it('opens the standard column config panel from the toolbar and toggles a column live', async () => {
     authMocks.getConfig.mockResolvedValue(defaultConfig());
     vi.stubGlobal('IntersectionObserver', class {
       observe() {}
@@ -1102,39 +1077,34 @@ describe('layout editor config sync', () => {
     act(() => {
       editButton.click();
     });
-
-    applyManagerPanelHeaderRects(container);
-
-    const messages = getMessages('en');
-    const headerLabel = container.querySelector<HTMLElement>('[data-header-label="description"]');
-    const rowCell = container.querySelector<HTMLElement>('[data-row-col="description"]');
-    const handle = container.querySelector<HTMLButtonElement>(
-      `button[aria-label="${messages.toolbar.resizeColumnTitle(messages.toolbar.columnDescription)}"]`,
-    );
-    if (!headerLabel || !rowCell || !handle) throw new Error('Expected description resize DOM to render');
-
-    Object.defineProperty(headerLabel, 'scrollWidth', { configurable: true, value: 150 });
-    Object.defineProperty(rowCell, 'scrollWidth', { configurable: true, value: 410 });
-
-    const bubbleSpy = vi.fn();
-    document.body.addEventListener('dblclick', bubbleSpy);
-    const event = new MouseEvent('dblclick', { bubbles: true, cancelable: true });
-
-    act(() => {
-      handle.dispatchEvent(event);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
     });
 
-    document.body.removeEventListener('dblclick', bubbleSpy);
+    const panel = document.body.querySelector<HTMLElement>('[data-column-config-panel]');
+    if (!panel) throw new Error('Expected column configuration panel to open');
 
-    expect(event.defaultPrevented).toBe(true);
-    expect(bubbleSpy).not.toHaveBeenCalled();
+    const descriptionRow = panel.querySelector<HTMLElement>('[data-column-config-row="description"]');
+    const descriptionToggle = descriptionRow?.querySelector<HTMLButtonElement>('button[role="checkbox"]');
+    if (!descriptionToggle) throw new Error('Expected description column checkbox');
 
-    const header = container.querySelector<HTMLElement>('[data-table-head]');
-    const row = rowCell.closest<HTMLElement>('.gsm-layout-grid');
-    if (!header || !row) throw new Error('Expected header and row grids');
+    act(() => {
+      descriptionToggle.click();
+    });
 
-    expect(header.style.gridTemplateColumns).toBe('240px 438px 80px 64px 84px 84px 180px 32px 28px 20px');
-    expect(row.style.gridTemplateColumns).toBe(header.style.gridTemplateColumns);
-    expect(header.style.minWidth).toBe(row.style.minWidth);
+    const headerLabels = [...container.querySelectorAll<HTMLElement>('[data-header-label]')]
+      .map((el) => el.getAttribute('data-header-label'));
+    expect(headerLabels).not.toContain('description');
+
+    const saveButton = [...panel.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.trim() === getMessages('en').common.save);
+    if (!saveButton) throw new Error('Expected save button');
+    act(() => {
+      saveButton.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
   });
 });

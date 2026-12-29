@@ -4,30 +4,27 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(path, 'utf8');
 
 describe('layout edit interaction lock invariants', () => {
-  it('derives the lock from edit mode and passes it to every non-editor region', () => {
-    // Child locked rendering (inert/disabled) is covered behaviorally by
-    // layout-edit-interaction-render.test.tsx; no suite mounts ManagerWorkspace,
-    // so the app-level wiring that turns edit mode into the lock is asserted here.
+  it('keeps the workspace interactive while the column settings panel is open', () => {
     const source = read('src/ui/ManagerWorkspace.tsx');
 
-    expect(source).toMatch(/const\s+interactionLocked\s*=\s*editingLayout;/);
+    expect(source).toMatch(/const\s+interactionLocked\s*=\s*false;/);
     expect(source).toContain('layoutEditing={editingLayout}');
     expect(source.match(/<StarsTable[\s\S]*?\/>/)?.[0] ?? '').toContain('interactionLocked={interactionLocked}');
     expect(source.match(/<FilterSidebar[\s\S]*?\/>/)?.[0] ?? '').toContain('interactionLocked={interactionLocked}');
-    expect(source).toMatch(/<ActiveFilterChips[\s\S]*?interactionLocked=\{interactionLocked\}[\s\S]*?\/>/);
-    expect(source).toMatch(/<FloatingLocaleToggle[\s\S]*?interactionLocked=\{interactionLocked\}[\s\S]*?\/>/);
+    expect(source).toMatch(/<StarsContextBar[\s\S]*?interactionLocked=\{interactionLocked\}[\s\S]*?\/>/);
+    expect(source.match(/<Toolbar[\s\S]*?\/>/)?.[0] ?? '').toContain('onClearLocalData={extension?.toolbar?.onClearLocalData ?? extension?.onClearLocalData}');
     expect(source.match(/<RepoDetailPanel[\s\S]*?\/>/)?.[0] ?? '').toContain('interactionLocked={interactionLocked}');
   });
 
-  it('clears the selected repo and unstar popover when layout editing begins', () => {
-    // Interaction invariant: entering edit mode must not leave the detail drawer
-    // or unstar popover open over the editor. No behavioral suite mounts
-    // ManagerWorkspace, so the effect wiring is asserted directly.
+  it('edits columns through the standard config panel instead of inline drag chrome', () => {
     const source = read('src/ui/ManagerWorkspace.tsx');
+    const toolbar = read('src/ui/components/Toolbar.tsx');
 
-    expect(source).toMatch(
-      /useLayoutEffect\([\s\S]*?if \(!editingLayout\) return;[\s\S]*?setSelected\(null\);[\s\S]*?closeUnstarPopover\(\);/,
-    );
+    expect(source).toMatch(/<ColumnConfigPanel[\s\S]*?layout=\{draftLayout\}[\s\S]*?onMoveColumn=\{moveDraftColumn\}[\s\S]*?\/>/);
+    expect(source).not.toContain('LayoutColumnMenu');
+    expect(source).not.toContain('LayoutEditChrome');
+    expect(source).not.toContain('LayoutDragGhost');
+    expect(toolbar).toMatch(/<Popover[\s\S]*?open=\{layoutEditing\}[\s\S]*?<PopoverContent[\s\S]*?\{layoutEditChrome\}[\s\S]*?<\/PopoverContent>/);
   });
 
   it('replays the helper-text flash motion on every update', () => {
@@ -44,22 +41,12 @@ describe('layout edit interaction lock invariants', () => {
     expect(motion).toContain('gsm-flash-col var(--gsm-duration-flash) var(--gsm-ease-linearized) var(--gsm-delay-flash);');
   });
 
-  it('keeps the active-filter row mounted while collapsing it when no filters are selected', () => {
-    // The row must stay mounted (aria-hidden) so the grid-rows collapse can
-    // animate; jsdom cannot measure grid-template-rows, so the collapse CSS is
-    // asserted structurally.
+  it('keeps the active-filter context bar at a fixed height while filters change', () => {
     const source = read('src/ui/ManagerWorkspace.tsx');
-    const motion = read('src/ui/styles/motion.css');
 
-    expect(source).toContain("className={cn('gsm-active-filter-row', { open: hasActiveFilter })}");
-    expect(source).toContain('aria-hidden={!hasActiveFilter}');
-    expect(source).toContain('{...getLockedRegionProps(!hasActiveFilter)}');
-    expect(motion).toContain('.gsm-active-filter-row');
-    expect(motion).toContain('grid-template-rows: 0fr;');
-    expect(motion).toContain('pointer-events: none;');
-    expect(motion).toContain('.gsm-active-filter-row.open');
-    expect(motion).toContain('border-bottom-width: 1px;');
-    expect(motion).toContain('pointer-events: auto;');
+    expect(source).toMatch(/<StarsContextBar[\s\S]*?hasActiveFilter=\{hasActiveFilter\}[\s\S]*?\/>/);
+    expect(read('src/ui/components/StarsContextBar.tsx')).toContain('data-testid="bulk-unstar-toolbar"');
+    expect(source.replace(/\s+/g, '')).not.toContain('gsm-active-filter-row');
   });
 
   it('animates browse/edit mode as one table-shell transition without grid-track motion', () => {

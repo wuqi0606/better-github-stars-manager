@@ -52,9 +52,6 @@ export function StarsTable({
   favoriteOverrides = EMPTY_FAVORITE_OVERRIDES,
   selectedTags,
   selectedFullName,
-  bulkSelection,
-  onBulkToggle,
-  bulkBusy = false,
   visibleColumns,
   gridTemplateColumns,
   tableMinWidth,
@@ -87,9 +84,6 @@ export function StarsTable({
   favoriteOverrides?: Record<string, FavoriteOverrideState>;
   selectedTags: string[];
   selectedFullName: string | null;
-  bulkSelection?: ReadonlySet<string>;
-  onBulkToggle?: (fullName: string) => void;
-  bulkBusy?: boolean;
   visibleColumns: ColumnId[];
   gridTemplateColumns: string;
   tableMinWidth?: number;
@@ -349,7 +343,7 @@ export function StarsTable({
               ) : (
                 <span data-header-label={id} className="truncate">{label}</span>
               )}
-              {layoutEdit.editing && !def.locked && (
+              {!def.locked && !interactionLocked && (
                 <button
                   type="button"
                   onPointerDown={(e) => onBeginColumnResize(e, id)}
@@ -362,7 +356,6 @@ export function StarsTable({
                   title={m.toolbar.resizeColumnTitle(label)}
                   aria-label={m.toolbar.resizeColumnTitle(label)}
                   className="gsm-resize-handle"
-                  style={{ '--d': `${index * 28}ms` } as CSSProperties & Record<'--d', string>}
                 >
                   <span className="sr-only">{m.toolbar.resizeColumnTitle(label)}</span>
                 </button>
@@ -403,9 +396,6 @@ export function StarsTable({
               >
                 <StarRow
                   star={star}
-                  bulkSelected={bulkSelection?.has(star.full_name)}
-                  onBulkToggle={bulkSelection ? onBulkToggle : undefined}
-                  bulkBusy={bulkBusy}
                   matchRepositoryName={matchRepositoryName}
                   showRepositoryOwner={showRepositoryOwner}
                   showRepositoryAvatar={showRepositoryAvatar}

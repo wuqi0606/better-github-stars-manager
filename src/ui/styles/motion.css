@@ -728,6 +728,27 @@
     }
   }
 
+  .gsm-sync-indeterminate {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 32%;
+    height: 2px;
+    border-radius: 999px;
+    background: hsl(var(--primary));
+    animation: gsm-sync-indeterminate 1.1s var(--gsm-ease-standard) infinite;
+  }
+
+  @keyframes gsm-sync-indeterminate {
+    from {
+      transform: translateX(-120%);
+    }
+
+    to {
+      transform: translateX(340%);
+    }
+  }
+
   .gsm-watch-refresh-bar {
     position: absolute;
     bottom: 0;
@@ -861,6 +882,7 @@
     .gsm-radar-popover,
     .gsm-watch-auto-expanded > :first-child,
     .gsm-watch-refresh-bar,
+    .gsm-sync-indeterminate,
     .gsm-watch-status-text-phase,
     .gsm-watch-status-number-update,
     .gsm-watch-subject-skeleton > span {

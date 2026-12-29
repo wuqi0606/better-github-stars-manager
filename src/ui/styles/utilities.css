@@ -469,13 +469,19 @@
     position: absolute;
     inset: 4px 3px;
     border-radius: 999px;
-    background: hsl(var(--layout-edit-accent) / 0.28);
-    opacity: 0.45;
+    background: hsl(var(--layout-edit-accent) / 0.45);
+    opacity: 0;
     transition: opacity var(--gsm-duration-fast) var(--gsm-ease-linearized);
   }
 
-  .gsm-resize-handle:hover::after,
+  .gsm-hdr-cell:hover .gsm-resize-handle::after,
   .gsm-resize-handle:focus-visible::after {
+    opacity: 0.65;
+  }
+
+  .gsm-resize-handle:hover::after,
+  .gsm-active-resize-col .gsm-resize-handle::after,
+  body.gsm-resizing-column .gsm-active-resize-col .gsm-resize-handle::after {
     opacity: 1;
   }
 

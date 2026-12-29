@@ -39,7 +39,7 @@ export function FilterSidebar({
 
   return (
     <div
-      className={cn('gsm-scrollbar-stable flex w-52 shrink-0 flex-col gap-3 overflow-auto border-r border-border bg-card p-2 text-sm', {
+      className={cn('gsm-scrollbar-stable flex w-56 shrink-0 flex-col gap-3.5 overflow-auto border-r border-border bg-card p-2.5 text-[13px]', {
         'opacity-55': interactionLocked,
       })}
       {...getLockedRegionProps(interactionLocked)}
@@ -113,11 +113,11 @@ function LanguagesSection({ f, languages }: { f: FilterState; languages: [string
         <div className="gsm-sidebar-body-in flex flex-col gap-1">
           {languages.length > 6 && (
             <div className="gsm-sidebar-search relative mb-1">
-              <Search className="gsm-sidebar-input-icon pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+              <Search className="gsm-sidebar-input-icon pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 {...queryInput.inputProps}
                 placeholder={m.filterSidebar.languagesSearch}
-                className="h-7 pl-6 pr-6 text-xs"
+                className="h-8 pl-7 pr-7 text-xs"
               />
               {queryInput.value && (
                 <button
@@ -137,15 +137,15 @@ function LanguagesSection({ f, languages }: { f: FilterState; languages: [string
               return (
                 <label
                   key={lang}
-                  className={cn('gsm-sidebar-row flex cursor-pointer items-center gap-1.5 px-1.5 py-0.5 hover:bg-muted/40', {
+                  className={cn('gsm-sidebar-row flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 hover:bg-muted/50', {
                     'text-foreground': on,
-                    'bg-muted/30': on,
+                    'bg-muted/40': on,
                     'text-muted-foreground': !on,
                   })}
                 >
                   <Checkbox checked={on} onCheckedChange={() => f.toggleLanguage(lang)} />
                   <span className="flex-1 truncate">{lang}</span>
-                  <span className="gsm-muted-count-soft tabular-nums">{count}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground/80">{count}</span>
                 </label>
               );
             })
@@ -261,40 +261,40 @@ function TagsSection({
 
   return (
     <div>
-      {/* Header row: collapsible title + any/all segmented toggle */}
-      <div className="mb-1.5 flex items-center gap-1">
+      {/* Header row: collapsible title + history/delete actions */}
+      <div className="mb-2 flex items-center gap-1.5">
         <button
           onClick={() => setOpen((v) => !v)}
-          className="gsm-meta-label flex items-center gap-1 hover:text-foreground"
+          className="flex min-w-0 items-center gap-1.5 rounded-md text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ChevronRight className={cn('size-3 transition-transform duration-150', { 'rotate-90': open })} />
-          <span>{m.filterSidebar.tags(tagTree.total)}</span>
+          <ChevronRight className={cn('size-3.5 shrink-0 transition-transform duration-150', { 'rotate-90': open })} />
+          <span className="truncate">{m.filterSidebar.tags(tagTree.total)}</span>
         </button>
-        {tagTree.total > 0 && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSortDir((current) => (current === 'default' ? 'asc' : current === 'asc' ? 'desc' : 'default'));
-                }}
-                className="inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground/70 transition-colors duration-150 hover:bg-muted/50 hover:text-foreground"
-                title={nextSortTitle}
-                aria-label={nextSortTitle}
-                aria-pressed={sortDir !== 'default'}
-              >
-                {sortDir === 'default'
-                  ? <ListRestart className="size-3.5" />
-                  : sortDir === 'asc'
-                    ? <ArrowDownAZ className="size-3.5" />
-                    : <ArrowUpAZ className="size-3.5" />}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{nextSortTitle}</TooltipContent>
-          </Tooltip>
-        )}
-        <div className="ml-auto inline-flex items-center gap-0.5">
+        <div className="ml-auto inline-flex shrink-0 items-center gap-0.5">
+          {tagTree.total > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSortDir((current) => (current === 'default' ? 'asc' : current === 'asc' ? 'desc' : 'default'));
+                  }}
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors duration-150 hover:bg-muted/60 hover:text-foreground"
+                  title={nextSortTitle}
+                  aria-label={nextSortTitle}
+                  aria-pressed={sortDir !== 'default'}
+                >
+                  {sortDir === 'default'
+                    ? <ListRestart className="size-4" />
+                    : sortDir === 'asc'
+                      ? <ArrowDownAZ className="size-4" />
+                      : <ArrowUpAZ className="size-4" />}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{nextSortTitle}</TooltipContent>
+            </Tooltip>
+          )}
           {tagTree.total > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -306,7 +306,7 @@ function TagsSection({
                     void deleteAll.confirm('all', doDeleteAll);
                   }}
                   className={cn(
-                    'inline-flex size-5 shrink-0 items-center justify-center rounded leading-none transition-colors duration-150 disabled:opacity-50',
+                    'inline-flex size-7 shrink-0 items-center justify-center rounded-md leading-none transition-colors duration-150 disabled:opacity-50',
                     {
                       'bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/30 hover:bg-destructive/15': deleteAll.pending === 'all',
                       'text-muted-foreground/55 hover:bg-destructive/10 hover:text-destructive': deleteAll.pending !== 'all',
@@ -315,29 +315,13 @@ function TagsSection({
                   title={deleteAll.pending === 'all' ? m.filterSidebar.deleteAllTagsConfirm : m.filterSidebar.deleteAllTagsTitle}
                 >
                   <ActionIcon phase={deleteAll.pending === 'all' ? 'confirm' : 'idle'}>
-                    {deleteAll.pending === 'all' ? <Check className="size-3.5" /> : <Trash2 className="size-3.5" />}
+                    {deleteAll.pending === 'all' ? <Check className="size-4" /> : <Trash2 className="size-4" />}
                   </ActionIcon>
                 </button>
               </TooltipTrigger>
               <TooltipContent>{deleteAll.pending === 'all' ? m.filterSidebar.deleteAllTagsConfirm : m.filterSidebar.deleteAllTagsTitle}</TooltipContent>
             </Tooltip>
           )}
-          {(['any', 'all'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => f.setTagMode(mode)}
-              className={cn(
-                'rounded px-1.5 py-0.5 text-[10px] font-medium',
-                {
-                  'bg-primary text-primary-foreground': f.tagMode === mode,
-                  'text-muted-foreground hover:bg-muted/40': f.tagMode !== mode,
-                },
-              )}
-              title={mode === 'any' ? m.filterSidebar.tagsMatchAny : m.filterSidebar.tagsMatchAll}
-            >
-              {mode === 'any' ? m.filterSidebar.tagsMatchAny : m.filterSidebar.tagsMatchAll}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -349,23 +333,50 @@ function TagsSection({
         <div className="gsm-sidebar-body-in">
           {/* Tag search box */}
           <div className="gsm-sidebar-search relative mb-1.5">
-            <Search className="gsm-sidebar-input-icon pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+            <Search className="gsm-sidebar-input-icon pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               {...queryInput.inputProps}
               placeholder={m.filterSidebar.tagsFilter}
-              className="h-7 pl-6 pr-6 text-xs"
+              className="h-8 pl-7 pr-7 text-xs"
             />
             {queryInput.value && (
               <button
                 onClick={() => queryInput.commit('')}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
-                <X className="size-3" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="mb-2">
+            <div
+              role="group"
+              aria-label={m.filterSidebar.tagsMatchModeLabel}
+              className="grid w-full min-w-0 grid-cols-2 gap-0.5 rounded-md border border-border/70 bg-muted/60 p-0.5"
+            >
+              {(['any', 'all'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={f.tagMode === mode}
+                  onClick={() => f.setTagMode(mode)}
+                  className={cn(
+                    'inline-flex h-6 items-center justify-center rounded px-2 text-xs font-medium transition-colors',
+                    {
+                      'bg-background text-foreground shadow-sm': f.tagMode === mode,
+                      'text-muted-foreground hover:text-foreground': f.tagMode !== mode,
+                    },
+                  )}
+                  title={mode === 'any' ? m.filterSidebar.tagsMatchAny : m.filterSidebar.tagsMatchAll}
+                >
+                  {mode === 'any' ? m.filterSidebar.tagsMatchAny : m.filterSidebar.tagsMatchAll}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-0.5">
             {visible.map(({ name, count }) => {
               const on = f.tags.includes(name);
               const isPending = tagDelete.pending === name;
@@ -377,10 +388,9 @@ function TagsSection({
                   // The delete/confirm button stops propagation so it never filters.
                   onClick={() => f.toggleTag(name)}
                   className={cn(
-                    'gsm-sidebar-row group/tag flex cursor-pointer items-center gap-1.5 px-1.5 py-0.5 hover:bg-muted/40',
+                    'gsm-sidebar-row group/tag flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 transition-colors hover:bg-muted/60',
                     {
-                      'text-foreground': on,
-                      'bg-muted/30': on,
+                      'bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary/20': on,
                       'text-muted-foreground': !on,
                       'bg-destructive/10 ring-1 ring-inset ring-destructive/30': isPending,
                     },
@@ -389,8 +399,13 @@ function TagsSection({
                   {/* Visual-only checkbox: pointer-events-none so clicks fall through
                       to the row (avoids a double-toggle when clicking the box itself). */}
                   <Checkbox checked={on} className="pointer-events-none" />
-                  <span className="flex-1 truncate">{name}</span>
-                  <span className="gsm-muted-count-soft tabular-nums">{count}</span>
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  <span className={cn(
+                    'min-w-[1.5rem] shrink-0 rounded-full px-1.5 py-0.5 text-center text-[11px] leading-none tabular-nums',
+                    on ? 'bg-primary/15 text-foreground' : 'bg-muted/80 text-muted-foreground/80',
+                  )}>
+                    {count}
+                  </span>
                   {/* Delete: hover shows trash → click turns red check to confirm →
                       click again submits; 3s auto-revert. Icon via ActionIcon
                       remount + color crossfade. */}
@@ -403,16 +418,16 @@ function TagsSection({
                           void tagDelete.confirm(name, doDelete);
                         }}
                         className={cn(
-                          'inline-flex shrink-0 items-center justify-center rounded p-0.5 leading-none transition-colors duration-150 disabled:opacity-50',
+                          'inline-flex size-6 shrink-0 items-center justify-center rounded-md leading-none transition-colors duration-150 disabled:opacity-50',
                           {
                             'text-destructive hover:bg-destructive/15': isPending,
-                            'text-muted-foreground/0 hover:text-destructive hover:bg-destructive/10 group-hover/tag:text-muted-foreground/40': !isPending,
+                            'text-muted-foreground/0 hover:bg-destructive/10 hover:text-destructive group-hover/tag:text-muted-foreground/50': !isPending,
                           },
                         )}
                         title={isPending ? m.filterSidebar.deleteTagConfirm(name, count) : m.filterSidebar.deleteTagTitle}
                       >
                         <ActionIcon phase={isPending ? 'confirm' : 'idle'}>
-                          {isPending ? <Check className="size-3.5" /> : <Trash2 className="size-3.5" />}
+                          {isPending ? <Check className="size-4" /> : <Trash2 className="size-3.5" />}
                         </ActionIcon>
                       </button>
                     </TooltipTrigger>
@@ -425,7 +440,7 @@ function TagsSection({
             {!q && !showAll && list.length > TAG_PREVIEW && (
               <button
                 onClick={() => setShowAll(true)}
-                className="gsm-muted-count mt-0.5 text-center hover:text-foreground"
+                className="mt-1 rounded-md py-1 text-center text-xs text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               >
                 {m.filterSidebar.tagsShowAll(list.length)}
               </button>
@@ -446,9 +461,9 @@ function SectionTitle({ title, open, onToggle }: { title: string; open: boolean;
   return (
     <button
       onClick={onToggle}
-      className="gsm-meta-label mb-1.5 flex w-full items-center gap-1 hover:text-foreground"
+      className="mb-1.5 flex w-full items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
     >
-      <ChevronRight className={cn('size-3 transition-transform duration-150', { 'rotate-90': open })} />
+      <ChevronRight className={cn('size-3.5 transition-transform duration-150', { 'rotate-90': open })} />
       <span>{title}</span>
     </button>
   );
@@ -457,8 +472,8 @@ function SectionTitle({ title, open, onToggle }: { title: string; open: boolean;
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <div className="gsm-meta-label mb-1.5">{title}</div>
-      <div className="flex flex-col gap-1">{children}</div>
+      <div className="mb-1.5 text-xs font-semibold text-muted-foreground">{title}</div>
+      <div className="flex flex-col gap-0.5">{children}</div>
     </div>
   );
 }
@@ -478,10 +493,11 @@ function FilterToggle({
 }) {
   return (
     <label
-      className={cn('gsm-sidebar-row flex items-center gap-1.5 px-1 py-0.5', {
-        'cursor-pointer hover:bg-muted/40': !disabled,
+      title={hint || undefined}
+      className={cn('gsm-sidebar-row flex items-center gap-2 rounded-md px-2 py-1', {
+        'cursor-pointer hover:bg-muted/50': !disabled,
         'cursor-not-allowed text-muted-foreground/55': disabled,
-        'text-foreground bg-muted/30': checked && !disabled,
+        'text-foreground bg-muted/40': checked && !disabled,
         'text-muted-foreground': !checked && !disabled,
       })}
     >
@@ -492,8 +508,7 @@ function FilterToggle({
           if (!disabled) onChange();
         }}
       />
-      <span className="whitespace-nowrap">{label}</span>
-      {hint && <span className="gsm-muted-count-soft ml-auto truncate">{hint}</span>}
+      <span className="truncate">{label}</span>
     </label>
   );
 }

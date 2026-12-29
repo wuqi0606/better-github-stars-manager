@@ -58,8 +58,8 @@ function renderToolbarViewTabs({
   radarUnseenCount = 0,
   account,
 }: {
-  layoutMode: 'default' | 'custom';
-  customPreviewing: boolean;
+  layoutMode?: 'default' | 'custom';
+  customPreviewing?: boolean;
   layoutConfigReady?: boolean;
   layoutEditReady?: boolean;
   agentActive?: boolean;
@@ -92,7 +92,6 @@ function renderToolbarViewTabs({
         layoutEditing={false}
         layoutConfigReady={layoutConfigReady}
         layoutEditReady={layoutEditReady}
-        customLayoutDirty
         customPreviewing={customPreviewing}
         hiddenColumnCount={0}
         onLayoutModeChange={vi.fn()}
@@ -192,22 +191,16 @@ describe('layout edit interaction lock render behavior', () => {
     expect(capped).not.toContain('>128</span>');
   });
 
-  it('keeps the project repository link on the product icon', () => {
+  it('removes the product brand link from the first toolbar row', () => {
     const markup = renderToolbarViewTabs({ layoutMode: 'default', customPreviewing: false });
     const projectLinks = [...markup.matchAll(/<a\b[\s\S]*?<\/a>/g)]
       .map((match) => match[0])
       .filter((link) => link.includes(`href="${REPO_URL}"`));
 
-    expect(projectLinks).toHaveLength(1);
-    expect(projectLinks[0]).toContain('aria-label="Open the project repository"');
-    expect(projectLinks[0]).toContain('data-product-brand-mark="true"');
-    expect(projectLinks[0]).toContain('<img');
-    expect(projectLinks[0]).not.toContain('<svg');
-    expect(projectLinks[0]).toContain('group-hover/product:scale-105');
-    expect(projectLinks[0]).toContain('group-active/product:scale-95');
-    expect(projectLinks[0]).toContain('motion-reduce:transition-none');
+    expect(projectLinks).toHaveLength(0);
+    expect(markup).not.toContain('data-product-brand-mark');
+    expect(markup).not.toContain('Open the project repository');
     expect(markup).not.toContain('Stars Manager');
-    expect(projectLinks[0]).not.toContain('>Star</span>');
   });
 
   it('switches the Agent toolbar icon from the static mascot to the working GIF', () => {
@@ -234,19 +227,19 @@ describe('layout edit interaction lock render behavior', () => {
     expect(running).not.toContain('aria-label="Loading"');
   });
 
-  it('outlines the Sync caret with the primary button color', () => {
+  it('styles the Sync caret with the shared outline button variant', () => {
     const markup = renderToolbarViewTabs({ layoutMode: 'default', customPreviewing: false });
     const buttons = [...markup.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
     const syncCaret = buttons.find((button) => button.includes('data-coach-target="full-sync"'));
 
     expect(syncCaret).toBeDefined();
-    expect(syncCaret).toContain('border-primary');
-    expect(syncCaret).toContain('hover:bg-primary');
-    expect(syncCaret).toContain('hover:text-primary-foreground');
-    expect(syncCaret).not.toContain('border-border/70');
+    expect(syncCaret).toContain('border-input');
+    expect(syncCaret).toContain('hover:bg-accent');
+    expect(syncCaret).not.toContain('border-primary');
+    expect(syncCaret).not.toContain('hover:bg-primary');
   });
 
-  it('reserves a visible border for the Sync primary action on hover', () => {
+  it('uses the shared default button hover border for the Sync primary action', () => {
     const markup = renderToolbarViewTabs({ layoutMode: 'default', customPreviewing: false });
     const buttons = [...markup.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
     const syncButton = buttons.find((button) => button.includes('data-coach-target="sync"'));
@@ -254,10 +247,10 @@ describe('layout edit interaction lock render behavior', () => {
     expect(syncButton).toBeDefined();
     expect(syncButton).toContain('border-transparent');
     expect(syncButton).toContain('border-r-0');
-
-    expect(syncButton).toContain('hover:border-primary');
+    expect(syncButton).toContain('hover:border-border');
+    expect(syncButton).not.toContain('hover:border-primary');
   });
-  it('keeps one responsive toolbar row and hides all action labels at the same breakpoint', () => {
+  it('keeps a fixed first row and moves search/sort/sync into the second tools row with hidden action labels', () => {
     const markup = renderToolbarViewTabs({
       layoutMode: 'default',
       customPreviewing: false,
@@ -273,6 +266,9 @@ describe('layout edit interaction lock render behavior', () => {
     const toolbarRow = markup.match(/<div[^>]*data-toolbar-row="true"[^>]*>/)?.[0];
     const leftZone = markup.match(/<div[^>]*data-toolbar-left="true"[^>]*>/)?.[0];
     const rightZone = markup.match(/<div[^>]*data-toolbar-right="true"[^>]*>/)?.[0];
+    const toolsRow = markup.match(/<div[^>]*data-toolbar-tools="true"[^>]*>/)?.[0];
+    const toolsRowMarkup = markup.slice(markup.indexOf('data-toolbar-tools="true"'));
+    const firstRowMarkup = markup.slice(markup.indexOf('data-toolbar-row="true"'), markup.indexOf('data-toolbar-tools="true"'));
     const accountTrigger = markup.match(/<div[^>]*data-toolbar-account="true"[^>]*>/)?.[0];
     const hiddenActionLabels = [
       'Sync',
@@ -289,11 +285,17 @@ describe('layout edit interaction lock render behavior', () => {
     expect(leftZone).toContain('flex-[1_1_auto]');
     expect(rightZone).toContain('shrink-0');
     expect(rightZone).toContain('whitespace-nowrap');
-    expect(markup).toContain('data-toolbar-search="true"');
-    expect(markup).toContain('min-w-[72px]');
-    expect(markup).toContain('max-w-[15rem]');
-    expect(markup).toContain('flex-[1_1_15rem]');
-    expect(markup).toContain('w-[clamp(5rem,10vw,8.75rem)]');
+    expect(firstRowMarkup).not.toContain('data-toolbar-search');
+    expect(firstRowMarkup).not.toContain('data-toolbar-tools-main');
+    expect(firstRowMarkup).toContain('aria-label="Language"');
+    expect(toolsRow).toContain('flex-wrap');
+    expect(toolsRow).toContain('min-h-[56px]');
+    expect(toolsRowMarkup).toContain('data-toolbar-search="true"');
+    expect(toolsRowMarkup).toContain('min-w-[180px]');
+    expect(toolsRowMarkup).toContain('max-w-[28rem]');
+    expect(toolsRowMarkup).toContain('flex-[1_1_24rem]');
+    expect(toolsRowMarkup).toContain('w-[clamp(5rem,10vw,8.75rem)]');
+    expect(toolsRowMarkup).toContain('data-toolbar-tools-end="true"');
     expect(hiddenActionLabels.every(Boolean)).toBe(true);
     expect(accountTrigger).toContain('size-8');
     expect(accountTrigger).toContain('rounded-full');
@@ -324,11 +326,17 @@ describe('layout edit interaction lock render behavior', () => {
     expect(shouldIgnorePanelShortcut(false, { tagName: 'DIV' } as never)).toBe(false);
   });
 
-  it('renders locked toolbar controls and inert anchors while layout chrome stays outside the lock', () => {
+  it('keeps toolbar controls enabled while the column config panel is open', () => {
     const markup = renderToStaticMarkup(
       <TooltipProvider>
         <Toolbar
-          account={null}
+          account={{
+            username: 'octocat',
+            avatarUrl: null,
+            displayName: null,
+            gistId: '0123456789abcdef',
+            gistUrl: 'https://gist.github.com/octocat/0123456789abcdef',
+          }}
           f={fakeFilterState()}
           status={null}
           loading={false}
@@ -347,7 +355,6 @@ describe('layout edit interaction lock render behavior', () => {
           layoutEditing
           layoutConfigReady
           layoutEditReady
-          customLayoutDirty={false}
           customPreviewing={false}
           hiddenColumnCount={0}
           onLayoutModeChange={vi.fn()}
@@ -358,56 +365,37 @@ describe('layout edit interaction lock render behavior', () => {
       </TooltipProvider>,
     );
 
-    expect(markup).toContain('data-layout-edit-live="true"');
-    expect(markup).toContain('disabled=""');
-    expect(markup).toContain('aria-disabled="true"');
-    expect(markup).toContain('tabindex="-1"');
-    expect(markup).toContain('pointer-events-none opacity-50');
+    expect(markup).not.toContain('disabled=""');
+    expect(markup).not.toContain('pointer-events-none opacity-50');
 
     const buttons = [...markup.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
     const editButton = buttons.find((button) => button.includes('data-layout-edit-trigger=""'));
     expect(editButton).toBeDefined();
     expect(editButton).not.toContain('disabled=""');
+    expect(editButton).toContain('aria-haspopup="dialog"');
+    expect(editButton).toContain('aria-expanded="true"');
     expect(editButton).toContain('aria-pressed="true"');
   });
 
-  it('renders the view tab active dot for default, custom, and custom preview states', () => {
-    const activeDot = 'size-1.5 rounded-full bg-primary';
-    const defaultMarkup = renderToolbarViewTabs({ layoutMode: 'default', customPreviewing: false });
-    const customMarkup = renderToolbarViewTabs({ layoutMode: 'custom', customPreviewing: false });
-    const previewMarkup = renderToolbarViewTabs({ layoutMode: 'default', customPreviewing: true });
+  it('renders a single column settings trigger without a status dot', () => {
+    const markup = renderToolbarViewTabs({});
 
-    expect(defaultMarkup.match(new RegExp(activeDot, 'g'))?.length).toBe(1);
-    expect(defaultMarkup).toContain('aria-pressed="true"');
-    expect(defaultMarkup.indexOf(activeDot)).toBeLessThan(defaultMarkup.indexOf('Default'));
-    expect(customMarkup.match(new RegExp(activeDot, 'g'))?.length).toBe(1);
-    expect(customMarkup).toContain('aria-pressed="true"');
-    expect(customMarkup.indexOf(activeDot)).toBeGreaterThan(customMarkup.indexOf('Default'));
-    expect(previewMarkup.match(new RegExp(activeDot, 'g'))?.length).toBe(1);
-    expect(previewMarkup).toContain('aria-pressed="true"');
-    expect(previewMarkup).toContain('gsm-seg-previewing');
-    expect(previewMarkup.indexOf(activeDot)).toBeGreaterThan(previewMarkup.indexOf('Default'));
+    expect(markup).toContain('data-layout-edit-trigger=""');
+    expect(markup).not.toContain('size-1.5 rounded-full bg-primary');
+    expect(markup).not.toContain('Default');
+    expect(markup).not.toContain('Custom');
   });
 
-  it('keeps browse tabs enabled while the pencil remains disabled in recovered config-only state', () => {
+  it('disables only the column settings trigger before layout edit config is ready', () => {
     const markup = renderToolbarViewTabs({
-      layoutMode: 'custom',
-      customPreviewing: false,
-      layoutConfigReady: true,
       layoutEditReady: false,
     });
 
     const buttons = [...markup.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
-    const defaultTab = buttons.find((button) => button.includes('Default'));
-    const customTab = buttons.find((button) => button.includes('Custom'));
     const editButton = buttons.find((button) => button.includes('data-layout-edit-trigger=""'));
-
-    expect(defaultTab).toBeDefined();
-    expect(customTab).toBeDefined();
     expect(editButton).toBeDefined();
-    expect(defaultTab).not.toContain('disabled');
-    expect(customTab).not.toContain('disabled');
     expect(editButton).toContain('disabled=""');
+    expect(buttons.filter((button) => button.includes('disabled=""'))).toHaveLength(1);
   });
 
   it('renders sibling regions as inert while layout edit chrome remains enabled', () => {

@@ -289,10 +289,11 @@ try {
   ok('Following seen/dismiss and For You favorite/tag/ignore/restore/star mutations reprojected from canonical state');
 
   step('5) Both locales and themes remain coherent without Feature Previews');
+  await page.click('[data-toolbar-theme]');
+  await page.click('[data-toolbar-locale]');
+  await page.waitForFunction(() => [...document.querySelectorAll('button')]
+    .some((button) => button.textContent?.trim() === '中文'), { timeout: 5_000 });
   await page.evaluate(() => {
-    const themeButton = document.querySelector('[data-toolbar-right] button');
-    if (!(themeButton instanceof HTMLButtonElement)) throw new Error('Theme toggle was unavailable.');
-    themeButton.click();
     const chinese = [...document.querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === '中文');
     if (!(chinese instanceof HTMLButtonElement)) throw new Error('Chinese locale toggle was unavailable.');

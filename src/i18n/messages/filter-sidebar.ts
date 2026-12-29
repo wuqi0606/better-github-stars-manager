@@ -19,6 +19,7 @@ export type FilterSidebarMessages = {
   tagsShowAll: (count: number) => string;
   tagsMatchAny: string;
   tagsMatchAll: string;
+  tagsMatchModeLabel: string;
   tagsSortAscTitle: string;
   tagsSortDescTitle: string;
   tagsSortDefaultTitle: string;
@@ -53,6 +54,7 @@ export const enFilterSidebarMessages: FilterSidebarMessages = {
   tagsShowAll: (count) => `Show all ${count}`,
   tagsMatchAny: "Any",
   tagsMatchAll: "All",
+  tagsMatchModeLabel: "Match",
   tagsSortAscTitle: "Sort tags A to Z",
   tagsSortDescTitle: "Sort tags Z to A",
   tagsSortDefaultTitle: "Restore original tag order",
@@ -91,6 +93,7 @@ export const zhFilterSidebarMessages: FilterSidebarMessages = {
   tagsShowAll: (count) => `显示全部 ${count} 个`,
   tagsMatchAny: "任一",
   tagsMatchAll: "全部",
+  tagsMatchModeLabel: "匹配",
   tagsSortAscTitle: "按标签自然升序排序",
   tagsSortDescTitle: "按标签自然降序排序",
   tagsSortDefaultTitle: "恢复标签原始顺序",

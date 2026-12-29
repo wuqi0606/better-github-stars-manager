@@ -294,7 +294,7 @@ export function LayoutEditChrome({
                       onPointerDown={(e) => onBeginTrayDrag(e, id)}
                       onClick={() => onRestoreHiddenColumn(id)}
                       title={m.toolbar.restoreColumn(label)}
-                      className="gsm-tray-chip gsm-helper-text gsm-touch-target inline-flex h-6 touch-none items-center gap-1 rounded-full border border-dashed border-muted-foreground/45 bg-background px-2 transition-colors hover:border-primary hover:border-solid hover:bg-accent hover:text-foreground disabled:pointer-events-none"
+                      className="gsm-tray-chip gsm-helper-text gsm-touch-target inline-flex h-6 touch-none items-center gap-1 rounded-full border border-dashed border-muted-foreground/45 bg-background px-2 transition-colors hover:border-muted-foreground/70 hover:border-solid hover:bg-accent hover:text-foreground disabled:pointer-events-none"
                     >
                       <EyeOff className="size-3" />
                       {label}

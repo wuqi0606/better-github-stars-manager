@@ -716,20 +716,7 @@ async function verifyTagDeletionReviews() {
   }, request);
   await rpc({ type: 'setTags', full_name: 'runtime-user/runtime-repo', tags: ['review-tag'] });
   await waitUntil(() => pageA.evaluate(() => !!document.getElementById('gsm-manager-host')?.shadowRoot
-    ?.querySelector('[data-testid="bulk-unstar-toolbar"] button:not([disabled])')), SETUP_TIMEOUT_MS, 'Batch selection did not become ready');
-  await clickShadow(pageA, '[data-testid="bulk-unstar-toolbar"] button');
-  await waitUntil(() => pageA.evaluate(() => !!document.getElementById('gsm-manager-host')?.shadowRoot
-    ?.querySelector('[data-layout-row-grid] input[type="checkbox"]:not([disabled])')), SETUP_TIMEOUT_MS, 'Batch selection did not appear');
-  const checkbox = await shadowElement(pageA, '[data-layout-row-grid] input[type="checkbox"]:not([disabled])');
-  await checkbox.focus();
-  await pageA.keyboard.press('Space');
-  await checkbox.dispose();
-  await clickShadow(pageA, '[data-testid="bulk-unstar-toolbar"] > div > button:nth-of-type(2)');
-  assert.equal(await pageA.evaluate(() => document.getElementById('gsm-manager-host')?.shadowRoot
-    ?.querySelector('[data-testid="bulk-unstar-toolbar"] section li')?.textContent), 'runtime-user/runtime-repo');
-  await pageA.screenshot({ path: path.join(os.tmpdir(), 'bgsm-bulk-unstar-review.png') });
-  await clickShadow(pageA, '[data-testid="bulk-unstar-toolbar"] section button:nth-of-type(2)');
-  await clickShadow(pageA, '[data-testid="bulk-unstar-toolbar"] > div > button:nth-of-type(3)');
+    ?.querySelector('[data-layout-row-grid]')), SETUP_TIMEOUT_MS, 'Stars rows did not become ready');
   await clickShadow(pageA, '[data-coach-target="agent"]');
   await waitForAgentReady(pageA);
   for (const approved of [false, true]) {

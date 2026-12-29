@@ -1,9 +1,7 @@
-import { useBulkUnstar } from '@/ui/hooks/use-bulk-unstar';
-import { BulkUnstarToolbar } from '@/ui/components/BulkUnstarToolbar';
+import { StarsContextBar } from '@/ui/components/StarsContextBar';
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,11 +12,8 @@ import { RefreshCw, X } from 'lucide-react';
 import { useI18n, type MessageCatalog } from '@/i18n';
 import { cn } from '@/lib/utils';
 import type { Star, Tag } from '@/types';
-import { COLUMN_DEFS } from '@/ui/column-layout';
-import { ActiveFilterChips } from '@/ui/components/ActiveFilterChips';
+import { ColumnConfigPanel } from '@/ui/components/ColumnConfigPanel';
 import { FilterSidebar } from '@/ui/components/FilterSidebar';
-import { FloatingLocaleToggle } from '@/ui/components/FloatingLocaleToggle';
-import { LayoutColumnMenu, LayoutDragGhost, LayoutEditChrome } from '@/ui/components/LayoutEditChrome';
 import { ManagerResourceLink } from '@/ui/components/ManagerResource';
 import { Radar } from '@/ui/components/Radar';
 import { RadarStatusRibbon } from '@/ui/components/RadarStatusRibbon';
@@ -33,7 +28,7 @@ import { useManagerSurfaceBadges } from '@/ui/hooks/use-manager-surface-badges';
 import { useRadar } from '@/ui/hooks/use-radar';
 import { useTheme } from '@/ui/hooks/use-theme';
 import { useWatchInbox } from '@/ui/hooks/use-watch-inbox';
-import { getLockedRegionProps, shouldIgnorePanelShortcut } from '@/ui/interaction-lock';
+import { shouldIgnorePanelShortcut } from '@/ui/interaction-lock';
 import { layoutViewportFromMeasurements, type LayoutViewportState } from '@/ui/layout-resize-surface';
 import type { LayoutResizeLiveAdapter } from '@/ui/layout-resize-tool';
 import type { ManagerAccount } from '@/runtime/manager-runtime';
@@ -210,57 +205,30 @@ export function ManagerWorkspace({
   const { theme, themeClass, toggle: toggleTheme } = useTheme();
   const { m } = useI18n();
   const {
-    layoutMode,
     editingLayout,
-    layoutConfigReady,
     layoutEditReady,
-    previewingCustomLayout,
+    layoutResize,
     draftLayout,
     showRepositoryOwner,
     showRepositoryAvatar,
     visibleColumns,
     gridTemplateColumns,
     tableMinWidth,
-    hiddenTrayColumns,
-    customLayoutDirty,
-    hiddenColumnCount,
-    dragGhost,
-    layoutDrag,
-    layoutResize,
-    columnShifts,
-    trayOpen,
-    trayDropReady,
-    trayCaretX,
-    layoutFaded,
-    layoutModeTransitionPhase,
-    flashedColumn,
-    columnMenuOpen,
-    columnMenuPosition,
     headerRef,
-    hideDropZoneRef,
-    editColumnsButtonRef,
-    setBrowseLayoutMode,
-    previewCustomLayout,
     beginCustomLayoutEdit,
     saveLayoutEdit,
     cancelLayoutEdit,
     resetLayoutEdit,
-    resetLayoutWidths,
     setColumnHidden,
+    moveDraftColumn,
     setRepositoryOwnerVisible,
     setRepositoryAvatarVisible,
-    beginColumnDrag,
     beginColumnResize,
-    moveColumnByKeyboard,
     resizeColumnByKeyboard,
     autoFitColumnWidth,
-    fitLayoutWidths,
-    beginTrayDrag,
-    restoreHiddenColumn,
-    toggleColumnMenu,
   } = useColumnLayoutEditor(rootRef, listRef, layoutResizeLiveAdapterRef);
-  const interactionLocked = editingLayout;
-  const [layoutViewport, setLayoutViewport] = useState<LayoutViewportState | null>(null);
+  const interactionLocked = false;
+  const [, setLayoutViewport] = useState<LayoutViewportState | null>(null);
   const starsSurface = surface === 'stars';
   const watchSurface = surface === 'watch';
   const radarSurface = surface === 'radar';
@@ -284,8 +252,6 @@ export function ManagerWorkspace({
     };
   }, [runtime]);
 
-  const batchUnstar = useBulkUnstar(rows, account?.username ?? null);
-
   const handleUnstarred = useCallback((fullName: string) => {
     setSelected((current) => (current === fullName ? null : current));
   }, []);
@@ -297,7 +263,6 @@ export function ManagerWorkspace({
     toggleFavorite: handleToggleFavorite,
     confirmUnstar: handleConfirmUnstar,
     changeUnstarPopover: handleOpenUnstarChange,
-    closeUnstarPopover,
     clearUnstarFeedback,
     resetUnstarPresentation,
   } = useManagerStarActions({
@@ -313,13 +278,6 @@ export function ManagerWorkspace({
   useEffect(() => () => {
     watchDetailGeneration.current++;
   }, []);
-
-  useLayoutEffect(() => {
-    if (!editingLayout) return;
-    watchDetailGeneration.current++;
-    setSelected(null);
-    closeUnstarPopover();
-  }, [closeUnstarPopover, editingLayout]);
 
   const handleSurfaceChange = useCallback((next: ManagerSurface) => {
     if (next === surface || editingLayout) return;
@@ -416,7 +374,7 @@ export function ManagerWorkspace({
     || f.onlyOwned;
 
   const workspaceIdle = !loading && phase === 'idle' && !interactionLocked
-    && !columnMenuOpen && !selectedStar && !openUnstarFullName
+    && !editingLayout && !selectedStar && !openUnstarFullName
     && !displayedInfo && !unstarFeedback && !starsError;
   useEffect(() => {
     onActivityChange?.({ starsSurface, idle: workspaceIdle });
@@ -450,41 +408,16 @@ export function ManagerWorkspace({
   ]);
   const starsContent = extension?.renderStarsContent?.({ interactionLocked });
 
-  const layoutColumnMenu = (
-    <LayoutColumnMenu
-      container={rootRef.current}
-      editing={editingLayout}
-      open={columnMenuOpen}
-      position={columnMenuPosition}
-      draftLayout={draftLayout}
-      onSetColumnHidden={setColumnHidden}
+  const layoutEditChrome = (
+    <ColumnConfigPanel
+      layout={draftLayout}
+      onToggleColumn={(id, visible) => setColumnHidden(id, !visible)}
+      onMoveColumn={moveDraftColumn}
       onSetRepositoryOwnerVisible={setRepositoryOwnerVisible}
       onSetRepositoryAvatarVisible={setRepositoryAvatarVisible}
-    />
-  );
-  const layoutEditChrome = (
-    <LayoutEditChrome
-      editing={editingLayout}
-      draftLayout={draftLayout}
-      resizeColumnLabel={layoutResize ? COLUMN_DEFS[layoutResize.id].label(m) : null}
-      layoutResize={layoutResize}
-      tableWidth={layoutViewport?.tableWidth ?? null}
-      panelWidth={layoutViewport?.panelWidth ?? null}
-      overflowPx={layoutViewport?.overflowPx ?? 0}
-      hiddenTrayColumns={hiddenTrayColumns}
-      trayOpen={trayOpen}
-      trayDropReady={trayDropReady}
-      dropReadyLabel={layoutDrag?.kind === 'column' ? m.toolbar.dragHideHint(layoutDrag.label) : null}
-      editColumnsButtonRef={editColumnsButtonRef}
-      hideDropZoneRef={hideDropZoneRef}
-      onToggleColumnMenu={toggleColumnMenu}
-      onFitWidths={fitLayoutWidths}
-      onResetWidths={resetLayoutWidths}
       onReset={resetLayoutEdit}
-      onSave={saveLayoutEdit}
+      onSave={() => { void saveLayoutEdit(); }}
       onCancel={cancelLayoutEdit}
-      onBeginTrayDrag={beginTrayDrag}
-      onRestoreHiddenColumn={restoreHiddenColumn}
     />
   );
 
@@ -514,24 +447,21 @@ export function ManagerWorkspace({
       favoriteOverrides={favoriteOverrides}
       selectedTags={f.tags}
       selectedFullName={selected}
-      bulkSelection={batchUnstar.enabled ? batchUnstar.selected : undefined}
-      onBulkToggle={batchUnstar.toggle}
-      bulkBusy={batchUnstar.busy}
       visibleColumns={visibleColumns}
       gridTemplateColumns={gridTemplateColumns}
       tableMinWidth={tableMinWidth}
       interactionLocked={interactionLocked}
       layoutEdit={{
-        editing: editingLayout,
-        faded: layoutFaded,
-        transitionPhase: layoutModeTransitionPhase,
-        draggedColumnId: layoutDrag?.kind === 'column' ? layoutDrag.id : null,
-        draggedColumnHideIntent: layoutDrag?.kind === 'column' ? layoutDrag.hideIntent : false,
-        columnShifts,
-        flashedColumn,
-        trayCaretX,
-        onBeginColumnDrag: beginColumnDrag,
-        onMoveColumnByKeyboard: moveColumnByKeyboard,
+        editing: false,
+        faded: false,
+        transitionPhase: 'idle',
+        draggedColumnId: null,
+        draggedColumnHideIntent: false,
+        columnShifts: {},
+        flashedColumn: null,
+        trayCaretX: null,
+        onBeginColumnDrag: () => {},
+        onMoveColumnByKeyboard: () => {},
       }}
       layoutResize={layoutResize}
       scrollRef={listRef}
@@ -565,16 +495,9 @@ export function ManagerWorkspace({
             onToggleTheme={toggleTheme}
             theme={theme}
             searchRef={searchRef}
-            layoutMode={layoutMode}
             layoutEditing={editingLayout}
-            layoutConfigReady={layoutConfigReady}
             layoutEditReady={layoutEditReady}
-            customLayoutDirty={customLayoutDirty}
-            customPreviewing={previewingCustomLayout}
-            hiddenColumnCount={hiddenColumnCount}
-            onLayoutModeChange={setBrowseLayoutMode}
             onStartLayoutEdit={editingLayout ? cancelLayoutEdit : beginCustomLayoutEdit}
-            onPreviewCustomChange={previewCustomLayout}
             layoutEditChrome={layoutEditChrome}
             surface={surface}
             onSurfaceChange={handleSurfaceChange}
@@ -583,6 +506,7 @@ export function ManagerWorkspace({
             radarUnseenCount={radar.result?.unseenCount
               ?? surfaceBadges.radarUnseenCount}
             {...extension?.toolbar}
+            onClearLocalData={extension?.toolbar?.onClearLocalData ?? extension?.onClearLocalData}
           />
           {watchSurface && (
             <WatchStatusRibbon
@@ -603,7 +527,6 @@ export function ManagerWorkspace({
               onOpenOptions={() => openOptionsSection()}
             />
           )}
-          {starsSurface && layoutColumnMenu}
           {starsSurface && extension?.renderStarsBanner?.({ interactionLocked })}
           {starsSurface && starsError && (
             <div role="alert" data-stars-query-error className="flex items-center gap-2 border-b border-border bg-card px-3 py-2 text-xs text-destructive">
@@ -621,19 +544,17 @@ export function ManagerWorkspace({
             </div>
           )}
           {starsSurface && (
-            <div
-              className={cn('gsm-active-filter-row', { open: hasActiveFilter })}
-              aria-hidden={!hasActiveFilter}
-              {...getLockedRegionProps(!hasActiveFilter)}
-            >
-              <div>
-                <ActiveFilterChips f={f} count={total} interactionLocked={interactionLocked} />
-              </div>
-            </div>
+            <StarsContextBar
+              f={f}
+              count={total}
+              total={grandTotal}
+              loading={loading}
+              hasActiveFilter={hasActiveFilter}
+              interactionLocked={interactionLocked}
+            />
           )}
-          {starsSurface && <BulkUnstarToolbar batch={batchUnstar} disabled={interactionLocked || !account?.username} />}
           {starsSurface && (displayedInfo || unstarFeedback) && (
-            <div className="gsm-helper-text flex items-center gap-1 border-b border-border bg-card px-3 py-1">
+            <div className="gsm-helper-text pointer-events-auto absolute bottom-4 left-1/2 z-40 flex max-w-[min(480px,calc(100%-2rem))] -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 shadow-lg backdrop-blur">
               <span key={helperInfoKey(displayedInfo, unstarFeedback)} className="gsm-helper-text-update inline-block min-w-0 rounded-sm px-1 transition-[background-color,opacity,transform] duration-150">
                 <HelperInfoText info={displayedInfo} unstarFeedback={unstarFeedback} m={m} />
               </span>
@@ -775,12 +696,6 @@ export function ManagerWorkspace({
               )}
             </div>
           </div>
-          <FloatingLocaleToggle
-            drawerOpen={!!selectedStar}
-            interactionLocked={interactionLocked}
-            onClearLocalData={extension?.onClearLocalData}
-          />
-          <LayoutDragGhost ghost={dragGhost} />
           {extension?.renderOverlays?.({
             rootRef,
             starsSurface,

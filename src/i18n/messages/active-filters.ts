@@ -15,7 +15,7 @@ export const enActiveFilterMessages: ActiveFilterMessages = {
   onlyOwned: "My repositories",
   summary: (count) => `${count} results · filtered`,
   clearOne: "Remove this filter",
-  clearAll: "Clear all filters",
+  clearAll: "Clear all",
 };
 
 export const zhActiveFilterMessages: ActiveFilterMessages = {
@@ -25,5 +25,5 @@ export const zhActiveFilterMessages: ActiveFilterMessages = {
   onlyOwned: "我的仓库",
   summary: (count) => `${count} 个结果 · 已筛选`,
   clearOne: "移除该筛选",
-  clearAll: "清除全部筛选",
+  clearAll: "清除全部",
 };

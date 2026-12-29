@@ -30,7 +30,8 @@ export type ToolbarMessages = {
   gistPullTitle: string;
   gistPullButton: string;
   gistLinkTitle: string;
-  shownTotal: (shown: number, total: number) => string;
+  filteredCountLabel: string;
+  allRepositories: string;
   noToken: string;
   accountTitle: (username: string) => string;
   columnRepository: string;
@@ -48,6 +49,11 @@ export type ToolbarMessages = {
   customLayout: string;
   customLayoutChanged: string;
   editLayout: string;
+  columnsConfigTitle: string;
+  columnsConfigHint: string;
+  columnsShownSummary: (visible: number, total: number) => string;
+  columnsConfigRepositoryOptions: string;
+  columnsConfigReorder: (label: string) => string;
   previewCustomLayout: string;
   editingLayout: string;
   columnsButton: string;
@@ -108,7 +114,8 @@ export const enToolbarMessages: ToolbarMessages = {
   gistPullTitle: "Pull tags from your Gist backup",
   gistPullButton: "Pull",
   gistLinkTitle: "Open your tag-sync Gist on github.com",
-  shownTotal: (shown, total) => `${shown} shown / ${total} total`,
+  filteredCountLabel: "Filtered",
+  allRepositories: "All repositories",
   noToken: "No token configured",
   accountTitle: (username) => `Signed in as @${username}`,
   columnRepository: "Repository",
@@ -125,7 +132,12 @@ export const enToolbarMessages: ToolbarMessages = {
   defaultLayout: "Default",
   customLayout: "Custom",
   customLayoutChanged: "Custom layout differs from default",
-  editLayout: "Edit custom layout",
+  editLayout: "Column settings",
+  columnsConfigTitle: "Column settings",
+  columnsConfigHint: "Check to show · drag to reorder",
+  columnsShownSummary: (visible, total) => `${visible} of ${total} shown`,
+  columnsConfigRepositoryOptions: "Repository column",
+  columnsConfigReorder: (label) => `Drag to reorder ${label}. Arrow keys also move it.`,
   previewCustomLayout: "Previewing custom layout. Click to apply.",
   editingLayout: "Editing layout",
   columnsButton: "Columns",
@@ -185,7 +197,8 @@ export const zhToolbarMessages: ToolbarMessages = {
   gistPullTitle: "从你的 Gist 备份拉取标签",
   gistPullButton: "Pull",
   gistLinkTitle: "在 github.com 打开你的标签同步 Gist",
-  shownTotal: (shown, total) => `${shown} 已显示 / ${total} 总计`,
+  filteredCountLabel: "已筛选",
+  allRepositories: "全部仓库",
   noToken: "未配置 token",
   accountTitle: (username) => `已登录为 @${username}`,
   columnRepository: "仓库",
@@ -202,7 +215,12 @@ export const zhToolbarMessages: ToolbarMessages = {
   defaultLayout: "默认",
   customLayout: "自定义",
   customLayoutChanged: "自定义布局与默认不同",
-  editLayout: "编辑自定义布局",
+  editLayout: "列配置",
+  columnsConfigTitle: "列配置",
+  columnsConfigHint: "勾选显示列，拖动调整顺序",
+  columnsShownSummary: (visible, total) => `已显示 ${visible} / ${total}`,
+  columnsConfigRepositoryOptions: "仓库列",
+  columnsConfigReorder: (label) => `拖动调整「${label}」的顺序，也支持方向键`,
   previewCustomLayout: "正在预览自定义布局，点击应用",
   editingLayout: "正在编辑布局",
   columnsButton: "列",

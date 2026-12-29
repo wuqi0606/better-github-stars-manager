@@ -108,9 +108,11 @@ describe('FilterSidebar delete-all-tags control', () => {
     );
     const authenticatedCheckboxes = [...authenticatedContainer.querySelectorAll('[role="checkbox"]')];
     expect(authenticatedContainer.textContent).toContain('My public repositories');
-    expect(authenticatedContainer.textContent).toContain(
+    const authenticatedOwnerRow = authenticatedContainer.querySelector('.gsm-sidebar-row[title]');
+    expect(authenticatedOwnerRow?.getAttribute('title')).toBe(
       'All public repositories owned by @izumiiOuOu, including unstarred repositories',
     );
+    expect(authenticatedContainer.textContent).not.toContain('@izumiiOuOu');
     expect(authenticatedCheckboxes[0]?.hasAttribute('disabled')).toBe(false);
 
     await click(authenticatedCheckboxes[0] as HTMLButtonElement);
@@ -126,7 +128,9 @@ describe('FilterSidebar delete-all-tags control', () => {
       />,
     );
     const unavailableCheckbox = unavailableContainer.querySelector('[role="checkbox"]');
-    expect(unavailableContainer.textContent).toContain('GitHub account required');
+    expect(unavailableContainer.textContent).toContain('My public repositories');
+    expect(unavailableContainer.textContent).not.toContain('GitHub account required');
+    expect(unavailableContainer.querySelector('.gsm-sidebar-row[title]')?.getAttribute('title')).toBe('GitHub account required');
     expect(unavailableCheckbox?.hasAttribute('disabled')).toBe(true);
   });
 

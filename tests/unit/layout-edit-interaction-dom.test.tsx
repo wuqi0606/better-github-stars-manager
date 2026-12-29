@@ -338,12 +338,14 @@ describe('layout edit interaction lock mounted DOM behavior', () => {
     });
   });
 
-  it('keeps resize handles visibly discoverable before hover or focus', () => {
+  it('reveals resize handles on header hover or focus and while a column is being resized', () => {
     const utilitiesCss = readFileSync('src/ui/styles/utilities.css', 'utf8');
     const handleRule = utilitiesCss.match(/\.gsm-resize-handle::after \{[\s\S]*?\n  \}/)?.[0] ?? '';
+    const headerHoverRule = utilitiesCss.match(/\.gsm-hdr-cell:hover \.gsm-resize-handle::after,[\s\S]*?\n  \}/)?.[0] ?? '';
     const hoverRule = utilitiesCss.match(/\.gsm-resize-handle:hover::after,[\s\S]*?\n  \}/)?.[0] ?? '';
 
-    expect(handleRule).toContain('opacity: 0.45;');
+    expect(handleRule).toContain('opacity: 0;');
+    expect(headerHoverRule).toContain('opacity: 0.65;');
     expect(hoverRule).toContain('opacity: 1;');
   });
 

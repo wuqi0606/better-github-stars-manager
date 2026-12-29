@@ -9,10 +9,13 @@ export function ActiveFilterChips({
   f,
   count,
   interactionLocked = false,
+  compact = false,
 }: {
   f: FilterState;
   count: number;
   interactionLocked?: boolean;
+  /** Single-line variant for the fixed-height Stars context bar. */
+  compact?: boolean;
 }) {
   const { m } = useI18n();
   const active: { label: string; clear: () => void; kind: 'lang' | 'tag' | 'special' }[] = [];
@@ -26,6 +29,49 @@ export function ActiveFilterChips({
   if (f.onlyUntagged) active.push({ label: m.activeFilters.onlyUntagged, clear: () => f.setOnlyUntagged(false), kind: 'special' });
   if (f.onlyArchived) active.push({ label: m.activeFilters.onlyArchived, clear: () => f.setOnlyArchived(false), kind: 'special' });
   if (f.onlyOwned) active.push({ label: m.activeFilters.onlyOwned, clear: () => f.setOnlyOwned(false), kind: 'special' });
+
+  if (compact) {
+    return (
+      <div
+        className={cn('no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap', {
+          'opacity-55': interactionLocked,
+        })}
+        {...getLockedRegionProps(interactionLocked)}
+      >
+        {active.map((a, i) => (
+          <button
+            key={`${a.label}-${i}`}
+            type="button"
+            disabled={interactionLocked}
+            onClick={a.clear}
+            title={m.activeFilters.clearOne}
+            className={cn(
+              'inline-flex h-6 shrink-0 items-center gap-1 rounded-full pl-2 pr-1 text-xs font-medium transition-colors disabled:pointer-events-none',
+              {
+                'bg-muted text-foreground hover:bg-muted/80': a.kind === 'lang',
+                'bg-warning/10 text-warning hover:bg-warning/15': a.kind === 'special',
+                'bg-primary/10 text-foreground ring-1 ring-inset ring-primary/15 hover:bg-primary/15': a.kind === 'tag',
+              },
+            )}
+          >
+            {a.label}
+            <span className="grid size-4 place-items-center rounded-full text-muted-foreground hover:bg-primary/15 hover:text-foreground">
+              <X className="size-3" aria-hidden="true" />
+            </span>
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={interactionLocked}
+          onClick={() => f.resetFilters()}
+          className="ml-1 shrink-0 rounded px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-60"
+          title={m.activeFilters.clearAll}
+        >
+          {m.activeFilters.clearAll}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
