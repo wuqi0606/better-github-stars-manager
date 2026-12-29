@@ -31,6 +31,7 @@ vi.mock('@/i18n', () => ({
         columnFavorite: 'Favorite',
         columnNotes: 'Notes',
         dragColumnTitle: (label: string) => `Drag ${label}`,
+        resizeColumnTitle: (label: string) => `Resize ${label}`,
       },
     },
   }),

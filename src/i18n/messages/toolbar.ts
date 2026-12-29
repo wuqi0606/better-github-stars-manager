@@ -45,16 +45,12 @@ export type ToolbarMessages = {
   columnFavorite: string;
   columnNotes: string;
   viewLabel: string;
-  defaultLayout: string;
-  customLayout: string;
-  customLayoutChanged: string;
   editLayout: string;
   columnsConfigTitle: string;
   columnsConfigHint: string;
   columnsShownSummary: (visible: number, total: number) => string;
   columnsConfigRepositoryOptions: string;
   columnsConfigReorder: (label: string) => string;
-  previewCustomLayout: string;
   editingLayout: string;
   columnsButton: string;
   columnsButtonTitle: string;
@@ -129,16 +125,12 @@ export const enToolbarMessages: ToolbarMessages = {
   columnFavorite: "Favorite",
   columnNotes: "Notes",
   viewLabel: "View",
-  defaultLayout: "Default",
-  customLayout: "Custom",
-  customLayoutChanged: "Custom layout differs from default",
   editLayout: "Column settings",
   columnsConfigTitle: "Column settings",
   columnsConfigHint: "Check to show · drag to reorder",
   columnsShownSummary: (visible, total) => `${visible} of ${total} shown`,
   columnsConfigRepositoryOptions: "Repository column",
   columnsConfigReorder: (label) => `Drag to reorder ${label}. Arrow keys also move it.`,
-  previewCustomLayout: "Previewing custom layout. Click to apply.",
   editingLayout: "Editing layout",
   columnsButton: "Columns",
   columnsButtonTitle: "Show or hide columns",
@@ -212,16 +204,12 @@ export const zhToolbarMessages: ToolbarMessages = {
   columnFavorite: "收藏",
   columnNotes: "备注",
   viewLabel: "视图",
-  defaultLayout: "默认",
-  customLayout: "自定义",
-  customLayoutChanged: "自定义布局与默认不同",
   editLayout: "列配置",
   columnsConfigTitle: "列配置",
   columnsConfigHint: "勾选显示列，拖动调整顺序",
   columnsShownSummary: (visible, total) => `已显示 ${visible} / ${total}`,
   columnsConfigRepositoryOptions: "仓库列",
   columnsConfigReorder: (label) => `拖动调整「${label}」的顺序，也支持方向键`,
-  previewCustomLayout: "正在预览自定义布局，点击应用",
   editingLayout: "正在编辑布局",
   columnsButton: "列",
   columnsButtonTitle: "显示或隐藏列",
