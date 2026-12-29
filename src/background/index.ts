@@ -113,6 +113,11 @@ import { queryManagerSurfaceBadgeCounts } from './manager-surface-badges';
 import { shouldPersistProgress } from './progress-persistence';
 import { autoTagAll } from './auto-tag';
 import { describeSafeAgentProviderConnectionFailure } from './provider-failure';
+import {
+  detectCustomAgentProviderProtocols,
+  discoverCustomAgentProviderModels,
+  testCustomAgentProviderModels,
+} from './agent-provider-discovery';
 import { agentTraceProviderIdentity } from './agent-trace-identity';
 import { organizeApplyBlocksAgentWrites } from './organize-run-identity';
 import { createOrganizeJobHost } from './organize-job-host';
@@ -1119,6 +1124,30 @@ async function handle(req: Req, sender: chrome.runtime.MessageSender): Promise<R
             ...(code ? { code } : {}),
             details,
           };
+        }
+      }
+      case "detectAgentProviderProtocols": {
+        try {
+          return success(req.type, await detectCustomAgentProviderProtocols(req));
+        } catch (error) {
+          const messages = await getLocaleMessages();
+          return { ok: false, error: translateError(error, messages) };
+        }
+      }
+      case "discoverAgentProviderModels": {
+        try {
+          return success(req.type, await discoverCustomAgentProviderModels(req));
+        } catch (error) {
+          const messages = await getLocaleMessages();
+          return { ok: false, error: translateError(error, messages) };
+        }
+      }
+      case "testAgentProviderModels": {
+        try {
+          return success(req.type, await testCustomAgentProviderModels(req));
+        } catch (error) {
+          const messages = await getLocaleMessages();
+          return { ok: false, error: translateError(error, messages) };
         }
       }
       case "openOptions": {

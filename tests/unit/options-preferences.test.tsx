@@ -195,18 +195,6 @@ async function renderOptions() {
   });
 }
 
-async function choose(target: string, name: string) {
-  await act(async () => {
-    document.querySelector(target)!.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'ArrowDown', bubbles: true,
-    }));
-  });
-  const item = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-    .find((option) => option.textContent?.includes(name));
-  expect(item).toBeDefined();
-  await act(async () => item!.click());
-}
-
 async function blur(input: HTMLInputElement) {
   await act(async () => {
     input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
@@ -764,10 +752,31 @@ describe('Options preferences', () => {
     expect(chrome.storage.session.remove).toHaveBeenCalledWith(OPTIONS_INTENT_STORAGE_KEY);
   });
 
-  it('saves and automatically tests Cubby settings with the saved key', async () => {
-    authMocks.getConfig.mockResolvedValue(config());
+  it('saves and automatically tests custom Cubby settings without a provider selector', async () => {
+    authMocks.getConfig.mockResolvedValue(config({
+      agentProvider: {
+        provider: 'custom-openai-compatible',
+        protocol: 'chat-completions',
+        baseUrl: 'https://relay.example.com/v1',
+        model: 'custom-model',
+        apiKeyEncrypted: null,
+        apiKeyCryptoMeta: null,
+        credentialScope: null,
+        credentialRevision: null,
+        capability: null,
+      },
+      agentDataDisclosureAcceptance: {
+        version: 2,
+        provider: 'custom-openai-compatible',
+        origin: 'https://relay.example.com',
+        acceptedAt: 1,
+      },
+    }));
     authMocks.hasToken.mockResolvedValue(true);
     authMocks.updateAgentProviderConfig.mockResolvedValue(undefined);
+    vi.mocked(chrome.permissions.contains).mockImplementation(
+      () => Promise.resolve(true) as never,
+    );
 
     await renderOptions();
 
@@ -776,45 +785,68 @@ describe('Options preferences', () => {
     const saveButton = [...document.querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Save & test');
 
+    expect(document.querySelector('#agent-provider')).toBeNull();
+    expect(document.querySelector('#agent-base-url')).not.toBeNull();
     expect(modelInput).not.toBeNull();
     expect(keyInput).not.toBeNull();
     expect(saveButton).toBeInstanceOf(HTMLButtonElement);
 
-    await setInputValue(modelInput!, 'gpt-5');
+    await setInputValue(modelInput!, 'custom-model-2');
     await setInputValue(keyInput!, 'sk-test');
     await click(saveButton as HTMLButtonElement);
 
     expect(authMocks.updateAgentProviderConfig).toHaveBeenCalledWith({
-      provider: 'openai',
-      protocol: null,
-      baseUrl: null,
-      model: 'gpt-5',
-      declaredContextWindow: null,
+      provider: 'custom-openai-compatible',
+      protocol: 'chat-completions',
+      baseUrl: 'https://relay.example.com/v1',
+      model: 'custom-model-2',
+      declaredContextWindow: 32_768,
       workingContextWindow: null,
       apiKey: 'sk-test',
     });
     expect(keyInput?.value).toBe('');
     expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
       type: 'testAgentProviderConnection',
-      provider: 'openai',
-      protocol: null,
-      baseUrl: null,
-      model: 'gpt-5',
-      declaredContextWindow: null,
+      provider: 'custom-openai-compatible',
+      protocol: 'chat-completions',
+      baseUrl: 'https://relay.example.com/v1',
+      model: 'custom-model-2',
+      declaredContextWindow: 32_768,
       workingContextWindow: null,
       apiKey: undefined,
     });
     const status = document.querySelector('[data-testid="agent-connection-status"]');
     expect(status?.getAttribute('role')).toBe('status');
-    expect(status?.textContent).toContain('OpenAI');
-    expect(status?.textContent).toContain('gpt-5');
+    expect(status?.textContent).toContain('Custom AI service');
+    expect(status?.textContent).toContain('custom-model-2');
     expect(status?.textContent).toContain('123 ms');
   });
 
   it('keeps saved settings and shows an inline error when automatic testing fails', async () => {
-    authMocks.getConfig.mockResolvedValue(config());
+    authMocks.getConfig.mockResolvedValue(config({
+      agentProvider: {
+        provider: 'custom-openai-compatible',
+        protocol: 'chat-completions',
+        baseUrl: 'https://relay.example.com/v1',
+        model: 'custom-model',
+        apiKeyEncrypted: null,
+        apiKeyCryptoMeta: null,
+        credentialScope: null,
+        credentialRevision: null,
+        capability: null,
+      },
+      agentDataDisclosureAcceptance: {
+        version: 2,
+        provider: 'custom-openai-compatible',
+        origin: 'https://relay.example.com',
+        acceptedAt: 1,
+      },
+    }));
     authMocks.hasToken.mockResolvedValue(true);
     authMocks.updateAgentProviderConfig.mockResolvedValue(undefined);
+    vi.mocked(chrome.permissions.contains).mockImplementation(
+      () => Promise.resolve(true) as never,
+    );
     vi.mocked(chrome.runtime.sendMessage).mockImplementation(((message: unknown) => {
       const request = (message ?? {}) as { type?: string };
       if (request.type === 'getAgentStorageUsage') return agentStorageResponse();
@@ -854,114 +886,44 @@ describe('Options preferences', () => {
     expect(status?.textContent).not.toContain('Something went wrong: Something went wrong:');
   });
 
-  it.each([
-    ['openai', 'gpt-5.4', 'https://api.openai.com'],
-    ['openrouter', 'openrouter/auto', 'https://openrouter.ai'],
-    ['anthropic', 'claude-sonnet-4-5', 'https://api.anthropic.com'],
-    ['deepseek', 'deepseek-v4-pro', 'https://api.deepseek.com'],
-    ['minimax-cn', 'MiniMax-M4', 'https://api.minimax.cn'],
-    ['minimax', 'MiniMax-M4', 'https://api.minimax.io'],
-  ] as const)(
-    'keeps protocol and Base URL out of the ordinary %s service form',
-    async (provider, model, origin) => {
-      authMocks.getConfig.mockResolvedValue(config({
-        agentProvider: {
-          provider,
-          protocol: null,
-          baseUrl: null,
-          model,
-          apiKeyEncrypted: null,
-          apiKeyCryptoMeta: null,
-          credentialScope: null,
-          credentialRevision: null,
-          capability: null,
-        },
-        agentDataDisclosureAcceptance: {
-          version: 2,
-          provider,
-          origin,
-          acceptedAt: 1,
-        },
-      }));
-      authMocks.hasToken.mockResolvedValue(true);
-
-      await renderOptions();
-
-      expect(document.querySelector('#agent-provider')).not.toBeNull();
-      expect(document.querySelector('#agent-model')).not.toBeNull();
-      expect(document.querySelector('#agent-api-key')).not.toBeNull();
-      const advanced = document.querySelector<HTMLDetailsElement>(
-        '[data-testid="agent-advanced-settings"]',
-      );
-      expect(advanced).not.toBeNull();
-      expect(advanced?.open).toBe(false);
-      expect(advanced?.querySelector('#agent-working-context-window')).not.toBeNull();
-      expect(advanced?.querySelector('#agent-provider-context-window') !== null)
-        .toBe(provider === 'openrouter');
-      expect(document.querySelector('#agent-base-url')).toBeNull();
-    },
-  );
-
-  it.each([
-    {
-      provider: 'deepseek', service: 'DeepSeek', origin: 'https://api.deepseek.com',
-      keys: 'https://platform.deepseek.com/api_keys', contextWindow: 1_048_576,
-      initial: 'DeepSeek V4 Pro', next: 'DeepSeek V4.1 Flash', model: 'deepseek-flash',
-    },
-    {
-      provider: 'minimax-cn', service: 'MiniMax (China)', origin: 'https://api.minimax.cn',
-      keys: 'https://platform.minimax.cn/console/keys', contextWindow: 1_000_000,
-      initial: 'MiniMax M4', next: 'MiniMax M3.1 Flash', model: 'MiniMax-M3.1-Flash',
-    },
-    {
-      provider: 'minimax', service: 'MiniMax (Global)', origin: 'https://api.minimax.io',
-      keys: 'https://platform.minimax.io/console/keys', contextWindow: 1_000_000,
-      initial: 'MiniMax M4', next: 'MiniMax M4 Highspeed', model: 'MiniMax-M4-Highspeed',
-    },
-  ])('configures $provider presets without carrying over another service’s draft key', async ({
-    provider, service, origin, keys, contextWindow, initial, next, model,
-  }) => {
-    authMocks.getConfig.mockResolvedValue(config());
+  it('shows the single custom AI service form when a legacy preset is stored', async () => {
+    authMocks.getConfig.mockResolvedValue(config({
+      agentProvider: {
+        provider: 'deepseek',
+        protocol: null,
+        baseUrl: null,
+        model: 'deepseek-v4-pro',
+        apiKeyEncrypted: null,
+        apiKeyCryptoMeta: null,
+        credentialScope: null,
+        credentialRevision: null,
+        capability: null,
+      },
+      agentDataDisclosureAcceptance: {
+        version: 2,
+        provider: 'deepseek',
+        origin: 'https://api.deepseek.com',
+        acceptedAt: 1,
+      },
+    }));
     authMocks.hasToken.mockResolvedValue(true);
+
     await renderOptions();
-    const key = () => document.querySelector<HTMLInputElement>('#agent-api-key')!;
-    const save = () => [...document.querySelectorAll('button')]
-      .find((button) => button.textContent?.trim() === watchCopy.agentSave)!;
-    if (provider === 'minimax') await choose('#agent-provider', 'MiniMax (China)');
-    await setInputValue(key(), 'other-service-key');
-    await choose('#agent-provider', service);
-    expect(key().value).toBe('');
-    expect(document.querySelector('#agent-model')?.textContent).toContain(initial);
-    expect(document.querySelector('#agent-provider-context-window')).toBeNull();
-    expect(document.querySelector('#agent-base-url')).toBeNull();
-    expect(document.querySelector(`a[href="${keys}"]`)?.getAttribute('rel'))
-      .toContain('noreferrer');
-    await setInputValue(key(), 'synthetic-service-key');
-    expect(save().disabled).toBe(true);
-    await click(document.querySelector<HTMLButtonElement>('[data-testid="agent-data-disclosure"] button')!);
-    expect(authMocks.acceptAgentDataDisclosure).toHaveBeenCalledWith({
-      provider, protocol: null, baseUrl: origin + '/v1',
-    });
-    await choose('#agent-model', next);
-    expect(save().disabled).toBe(false);
-    expect(chrome.permissions.request).not.toHaveBeenCalled();
-    const working = document.querySelector<HTMLInputElement>('#agent-working-context-window')!;
-    await setInputValue(working, String(contextWindow));
-    expect(save().disabled).toBe(false);
-    await setInputValue(working, String(contextWindow + 1));
-    expect(save().disabled).toBe(true);
-    await setInputValue(working, '');
-    await click(save());
-    const selection = {
-      provider, model, protocol: null, baseUrl: null,
-      declaredContextWindow: null, workingContextWindow: null,
-    };
-    expect(authMocks.updateAgentProviderConfig).toHaveBeenCalledWith({
-      ...selection, apiKey: 'synthetic-service-key',
-    });
-    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
-      ...selection, type: 'testAgentProviderConnection', apiKey: undefined,
-    });
+
+    expect(document.querySelector('#agent-provider')).toBeNull();
+    const baseUrlInput = document.querySelector<HTMLInputElement>('#agent-base-url');
+    expect(baseUrlInput).not.toBeNull();
+    expect(baseUrlInput?.value).toBe('');
+    expect(document.querySelector<HTMLInputElement>('#agent-model')?.value).toBe('gpt-5.4');
+    expect(document.querySelector('#agent-api-key')).not.toBeNull();
+    expect(document.querySelector('[data-testid="agent-data-disclosure"]')).toBeNull();
+    const advanced = document.querySelector<HTMLDetailsElement>(
+      '[data-testid="agent-advanced-settings"]',
+    );
+    expect(advanced).not.toBeNull();
+    expect(advanced?.open).toBe(false);
+    expect(advanced?.querySelector('#agent-provider-context-window')).not.toBeNull();
+    expect(advanced?.querySelector('#agent-working-context-window')).not.toBeNull();
   });
 
   it('saves a custom AI service without requesting host access', async () => {
@@ -1385,9 +1347,25 @@ describe('Options preferences', () => {
       .some((button) => button.textContent?.includes('Allow access'))).toBe(true);
   });
 
-  it('tests Cubby connection with the current form values', async () => {
-    authMocks.getConfig.mockResolvedValue(config({ agentDataDisclosureAcceptance: null }));
+  it('tests Cubby connection with the current custom form values', async () => {
+    authMocks.getConfig.mockResolvedValue(config({
+      agentProvider: {
+        provider: 'custom-openai-compatible',
+        protocol: 'chat-completions',
+        baseUrl: 'https://relay.example.com/v1',
+        model: 'custom-model',
+        apiKeyEncrypted: null,
+        apiKeyCryptoMeta: null,
+        credentialScope: null,
+        credentialRevision: null,
+        capability: null,
+      },
+      agentDataDisclosureAcceptance: null,
+    }));
     authMocks.hasToken.mockResolvedValue(true);
+    vi.mocked(chrome.permissions.contains).mockImplementation(
+      () => Promise.resolve(true) as never,
+    );
     vi.mocked(chrome.runtime.sendMessage).mockImplementation(((message: unknown) => {
       const typedMessage = (message ?? {}) as {
         type?: string;
@@ -1398,8 +1376,8 @@ describe('Options preferences', () => {
         return Promise.resolve({
           ok: true,
           data: {
-            providerLabel: 'OpenAI',
-            model: 'gpt-5.4',
+            providerLabel: 'Custom AI service',
+            model: 'custom-model',
             latencyMs: 321,
             preview: 'OK',
           },
@@ -1434,32 +1412,44 @@ describe('Options preferences', () => {
 
     await click(acceptDisclosureButton as HTMLButtonElement);
     expect(authMocks.acceptAgentDataDisclosure).toHaveBeenCalledWith({
-      provider: 'openai',
-      protocol: null,
-      baseUrl: 'https://api.openai.com/v1',
+      provider: 'custom-openai-compatible',
+      protocol: 'chat-completions',
+      baseUrl: 'https://relay.example.com/v1',
     });
     await setInputValue(keyInput!, 'sk-live');
     await click(testButton as HTMLButtonElement);
 
     expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
       type: 'testAgentProviderConnection',
-      provider: 'openai',
-      protocol: null,
-      baseUrl: null,
-      model: 'gpt-5.4',
-      declaredContextWindow: null,
+      provider: 'custom-openai-compatible',
+      protocol: 'chat-completions',
+      baseUrl: 'https://relay.example.com/v1',
+      model: 'custom-model',
+      declaredContextWindow: 32_768,
       workingContextWindow: null,
       apiKey: 'sk-live',
     });
     const status = document.querySelector('[data-testid="agent-connection-status"]');
     expect(status?.getAttribute('role')).toBe('status');
-    expect(status?.textContent).toContain('OpenAI');
-    expect(status?.textContent).toContain('gpt-5.4');
+    expect(status?.textContent).toContain('Custom AI service');
+    expect(status?.textContent).toContain('custom-model');
     expect(status?.textContent).toContain('321 ms');
   });
 
   it('adopts refreshed persisted Agent settings while retaining the plaintext key draft', async () => {
-    const initial = config();
+    const initial = config({
+      agentProvider: {
+        provider: 'custom-openai-compatible',
+        protocol: 'chat-completions',
+        baseUrl: 'https://relay.example.com/v1',
+        model: 'custom-model',
+        apiKeyEncrypted: null,
+        apiKeyCryptoMeta: null,
+        credentialScope: null,
+        credentialRevision: null,
+        capability: null,
+      },
+    });
     const cleanRefresh = config({
       agentProvider: {
         ...initial.agentProvider,
@@ -1479,7 +1469,7 @@ describe('Options preferences', () => {
     await renderOptions();
     const modelInput = document.querySelector<HTMLInputElement>('#agent-model');
     const apiKeyInput = document.querySelector<HTMLInputElement>('#agent-api-key');
-    expect(modelInput?.value).toBe('gpt-5.4');
+    expect(modelInput?.value).toBe('custom-model');
     expect(apiKeyInput?.value).toBe('');
 
     currentConfig = cleanRefresh;
@@ -1513,7 +1503,20 @@ describe('Options preferences', () => {
   });
 
   it('does not persist disclosure acceptance when Firefox denies its browser permission', async () => {
-    authMocks.getConfig.mockResolvedValue(config({ agentDataDisclosureAcceptance: null }));
+    authMocks.getConfig.mockResolvedValue(config({
+      agentProvider: {
+        provider: 'custom-openai-compatible',
+        protocol: 'chat-completions',
+        baseUrl: 'https://relay.example.com/v1',
+        model: 'custom-model',
+        apiKeyEncrypted: null,
+        apiKeyCryptoMeta: null,
+        credentialScope: null,
+        credentialRevision: null,
+        capability: null,
+      },
+      agentDataDisclosureAcceptance: null,
+    }));
     authMocks.hasToken.mockResolvedValue(true);
     Object.assign(chrome.runtime, {
       getManifest: vi.fn(() => ({ browser_specific_settings: { gecko: { id: 'test@example.com' } } })),
@@ -1542,12 +1545,27 @@ describe('Options preferences', () => {
   });
 
   it('ignores legacy disclosure acceptance changes without resetting provider drafts', async () => {
-    const initial = config({ agentDataDisclosureAcceptance: null });
+    const customProvider = {
+      provider: 'custom-openai-compatible' as const,
+      protocol: 'chat-completions' as const,
+      baseUrl: 'https://relay.example.com/v1',
+      model: 'custom-model',
+      apiKeyEncrypted: null,
+      apiKeyCryptoMeta: null,
+      credentialScope: null,
+      credentialRevision: null,
+      capability: null,
+    };
+    const initial = config({
+      agentProvider: customProvider,
+      agentDataDisclosureAcceptance: null,
+    });
     const accepted = config({
+      agentProvider: customProvider,
       agentDataDisclosureAcceptance: {
         version: 2,
-        provider: 'openai',
-        origin: 'https://api.openai.com',
+        provider: 'custom-openai-compatible',
+        origin: 'https://relay.example.com',
         acceptedAt: 2,
       },
     });
@@ -1570,25 +1588,30 @@ describe('Options preferences', () => {
     expect(authMocks.getConfig).toHaveBeenCalledTimes(configReadsBeforeDisclosure);
 
     expect(modelInput?.value).toBe('draft-model-not-yet-saved');
-    expect(document.body.textContent).toContain('Accept data sharing');
+    expect(document.body.textContent).toContain('Data sharing accepted');
   });
 
-  it.each([
-    ['openai', 'OpenAI', 'https://api.openai.com'],
-    ['custom-openai-compatible', 'Custom AI service', 'https://relay.example.com'],
-  ] as const)('allows removing an unusable %s key only at its saved service', async (provider, label, origin) => {
-    const custom = provider === 'custom-openai-compatible';
-    const baseUrl = custom ? origin + '/v1' : null;
+  it('allows removing an unusable custom key only while the base URL matches', async () => {
+    const origin = 'https://relay.example.com';
+    const baseUrl = origin + '/v1';
     authMocks.getConfig.mockResolvedValue(config({
       agentProvider: {
-        provider, baseUrl, model: 'gpt-5.4', protocol: custom ? 'chat-completions' : null,
+        provider: 'custom-openai-compatible',
+        baseUrl,
+        model: 'custom-model',
+        protocol: 'chat-completions',
         apiKeyEncrypted: 'saved-cipher',
         apiKeyCryptoMeta: { iv: 'saved-iv', salt: 'saved-salt' },
-        credentialScope: custom ? { provider, origin } : null,
+        credentialScope: { provider: 'custom-openai-compatible', origin },
         credentialRevision: null,
         capability: null,
       },
-      agentDataDisclosureAcceptance: { version: 2, provider, origin, acceptedAt: 1 },
+      agentDataDisclosureAcceptance: {
+        version: 2,
+        provider: 'custom-openai-compatible',
+        origin,
+        acceptedAt: 1,
+      },
     }));
     authMocks.hasToken.mockResolvedValue(true);
     vi.mocked(chrome.permissions.contains).mockImplementation(() => Promise.resolve(true) as never);
@@ -1598,35 +1621,36 @@ describe('Options preferences', () => {
       .find((item) => item.textContent?.trim() === name);
     expect(button(watchCopy.agentTest)?.disabled).toBe(true);
     expect(button(watchCopy.agentRemoveKey)).toBeInstanceOf(HTMLButtonElement);
-    if (baseUrl) {
-      const input = document.querySelector<HTMLInputElement>('#agent-base-url')!;
-      await setInputValue(input, origin + ':8443/v1');
-      expect(button(watchCopy.agentRemoveKey)).toBeUndefined();
-      await setInputValue(input, baseUrl);
-    }
-    await choose('#agent-provider', 'DeepSeek');
+    const input = document.querySelector<HTMLInputElement>('#agent-base-url')!;
+    await setInputValue(input, origin + ':8443/v1');
     expect(button(watchCopy.agentRemoveKey)).toBeUndefined();
-    await choose('#agent-provider', label);
+    await setInputValue(input, baseUrl);
     expect(authMocks.clearAgentProviderApiKey).not.toHaveBeenCalled();
     await click(button(watchCopy.agentRemoveKey)!);
     expect(authMocks.clearAgentProviderApiKey).toHaveBeenCalledOnce();
   });
 
-  it('lets the user remove a saved AI service key', async () => {
+  it('lets the user remove a saved custom AI service key', async () => {
     authMocks.getConfig.mockResolvedValue(config({
       agentProvider: {
-        provider: 'openai',
-        protocol: null,
-        baseUrl: null,
-        model: 'gpt-5-mini',
+        provider: 'custom-openai-compatible',
+        protocol: 'chat-completions',
+        baseUrl: 'https://relay.example.com/v1',
+        model: 'custom-model',
         apiKeyEncrypted: 'saved-cipher',
         apiKeyCryptoMeta: { iv: 'saved-iv', salt: 'saved-salt' },
         credentialScope: {
-          provider: 'openai',
-          origin: 'https://api.openai.com',
+          provider: 'custom-openai-compatible',
+          origin: 'https://relay.example.com',
         },
         credentialRevision: 'cr:v1:saved',
         capability: null,
+      },
+      agentDataDisclosureAcceptance: {
+        version: 2,
+        provider: 'custom-openai-compatible',
+        origin: 'https://relay.example.com',
+        acceptedAt: 1,
       },
     }));
     authMocks.hasToken.mockResolvedValue(true);

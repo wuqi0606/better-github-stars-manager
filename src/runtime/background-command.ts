@@ -1,4 +1,14 @@
 import type { AgentProviderConnectionResult } from '@/agent-harness/provider-registry';
+import type {
+  AgentModelDiscoveryResult,
+  AgentModelTestResult,
+  AgentProtocolDetectionResult,
+} from '@/agent-harness/provider-discovery';
+import type {
+  AgentModelDiscoveryRequest,
+  AgentModelTestRequest,
+  AgentProtocolDetectionRequest,
+} from '@/background/agent-provider-discovery';
 import type { BulkUnstarInput, BulkUnstarResult } from '@/stars/bulk-unstar';
 import type { TagDeletionReview } from '@/bgsm-agent/tag-deletion-review';
 import type { AgentProviderConnectionRequest } from '@/background/agent-provider-gate';
@@ -111,6 +121,9 @@ export interface BackgroundCommandMap {
     };
   };
   testAgentProviderConnection: { payload: AgentProviderConnectionRequest; result: AgentProviderConnectionResult };
+  detectAgentProviderProtocols: { payload: AgentProtocolDetectionRequest; result: AgentProtocolDetectionResult };
+  discoverAgentProviderModels: { payload: AgentModelDiscoveryRequest; result: AgentModelDiscoveryResult };
+  testAgentProviderModels: { payload: AgentModelTestRequest; result: { results: readonly AgentModelTestResult[] } };
   openOptions: { payload: { section?: 'github' | 'watch' }; result: void };
   devClearLocalData: { payload: undefined; result: { cleared: string[] } };
   runBackfill: { payload: { id: BackfillId }; result: OwnedPublicRepositoryLoadResult & { id: BackfillId; tagged: number } };

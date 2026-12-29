@@ -42,12 +42,12 @@ import { decodeSseStream } from '../sse';
 import type { AgentToolDefinition } from '../tools';
 
 export const ANTHROPIC_MESSAGES_ENDPOINT = 'https://api.anthropic.com/v1/messages';
-const ANTHROPIC_ORIGIN = 'https://api.anthropic.com';
 const ANTHROPIC_VERSION = '2023-06-01';
 
 export type AnthropicMessagesConfig = Readonly<{
   model: string;
   apiKey: string;
+  endpoint?: string;
   fetchImpl?: typeof fetch;
   requestTimeoutMs?: number;
   expectedOrigin?: string;
@@ -59,6 +59,7 @@ export type AnthropicMessagesConfig = Readonly<{
 type RuntimeConfig = Readonly<{
   model: string;
   apiKey: string;
+  endpoint: string;
   fetchImpl: typeof fetch;
   requestTimeoutMs: number;
   expectedOrigin: string;
@@ -173,7 +174,7 @@ function serializeAnthropicRequest(
     'messages' | 'tools' | 'toolChoice' | 'maxOutputTokens' | 'onStreamEvent'
   >,
 ): PreparedAnthropicRequest {
-  assertAgentProviderExactOrigin(config.expectedOrigin, ANTHROPIC_MESSAGES_ENDPOINT);
+  assertAgentProviderExactOrigin(config.expectedOrigin, config.endpoint);
   validateOutputBudget(input.maxOutputTokens);
   try {
     validateProviderProtocolHistory(input.messages);
@@ -239,11 +240,11 @@ async function executePreparedAnthropicRequest(
       throw new Error(AGENT_PROVIDER_IDENTITY_CHANGED);
     }
     throwIfAborted(deadline);
-    assertAgentProviderExactOrigin(config.expectedOrigin, ANTHROPIC_MESSAGES_ENDPOINT);
+    assertAgentProviderExactOrigin(config.expectedOrigin, config.endpoint);
 
     let response: Response;
     try {
-      response = await config.fetchImpl.call(globalThis, ANTHROPIC_MESSAGES_ENDPOINT, {
+      response = await config.fetchImpl.call(globalThis, config.endpoint, {
         method: 'POST',
         redirect: 'error',
         headers: {
@@ -762,12 +763,14 @@ function resolveRuntimeConfig(config: AnthropicMessagesConfig): RuntimeConfig {
   if (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs <= 0) {
     throw protocolError('Provider request timeout must be a positive safe integer.');
   }
+  const endpoint = config.endpoint ?? ANTHROPIC_MESSAGES_ENDPOINT;
   return Object.freeze({
     model,
     apiKey,
+    endpoint,
     fetchImpl: config.fetchImpl ?? fetch,
     requestTimeoutMs,
-    expectedOrigin: config.expectedOrigin ?? ANTHROPIC_ORIGIN,
+    expectedOrigin: config.expectedOrigin ?? new URL(endpoint).origin,
     hostPermissionCheck: config.hostPermissionCheck ?? (async () => true),
     validateRuntimeIdentity: config.validateRuntimeIdentity ?? (async () => true),
     now: config.now ?? Date.now,

@@ -286,7 +286,10 @@ export type AgentProviderId =
   | 'minimax'
   | 'custom-openai-compatible';
 
-export type AgentCustomProviderProtocol = 'chat-completions' | 'responses';
+export type AgentCustomProviderProtocol =
+  | 'chat-completions'
+  | 'responses'
+  | 'anthropic-messages';
 
 export interface AgentCredentialScope {
   provider: AgentProviderId;

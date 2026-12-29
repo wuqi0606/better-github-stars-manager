@@ -303,12 +303,20 @@ export function normalizeAgentProvider(value: unknown): AgentProviderId {
   return isAgentProviderId(value) ? value : 'openai';
 }
 
+export const CUSTOM_AGENT_PROTOCOLS = [
+  'chat-completions',
+  'responses',
+  'anthropic-messages',
+] as const satisfies readonly AgentCustomProviderProtocol[];
+
 export function normalizeAgentCustomProviderProtocol(
   provider: AgentProviderId,
   value: unknown,
 ): AgentCustomProviderProtocol | null {
   if (normalizeAgentProvider(provider) !== 'custom-openai-compatible') return null;
-  return value === 'responses' ? 'responses' : 'chat-completions';
+  return value === 'responses' || value === 'anthropic-messages'
+    ? value
+    : 'chat-completions';
 }
 
 export function normalizeAgentModel(
@@ -362,6 +370,16 @@ export function resolveAgentProviderProfile(
       adapter: 'openai-responses',
       protocol: 'responses',
       identityVersion: 'custom-openai-compatible-responses:v1',
+    });
+  }
+  if (
+    resolvedProvider === 'custom-openai-compatible' &&
+    normalizeAgentCustomProviderProtocol(resolvedProvider, protocol) === 'anthropic-messages'
+  ) {
+    return Object.freeze({
+      adapter: 'anthropic-messages',
+      protocol: 'anthropic-messages',
+      identityVersion: 'custom-openai-compatible-anthropic-messages:v1',
     });
   }
   return chatCompletionsProfile(resolvedProvider);
@@ -477,7 +495,8 @@ export function normalizeAgentProviderConfig(
   const invalidCustomProtocol = provider === 'custom-openai-compatible' &&
     value?.protocol != null &&
     value.protocol !== 'chat-completions' &&
-    value.protocol !== 'responses';
+    value.protocol !== 'responses' &&
+    value.protocol !== 'anthropic-messages';
   const apiKeyEncrypted =
     typeof value?.apiKeyEncrypted === 'string' && value.apiKeyEncrypted
       ? value.apiKeyEncrypted

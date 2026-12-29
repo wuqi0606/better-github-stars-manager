@@ -130,6 +130,7 @@ export function createRegisteredAgentProvider(
     case 'anthropic-messages':
       return createAnthropicMessagesProvider({
         ...common,
+        endpoint: endpoint.completionEndpoint,
         hostPermissionCheck,
       });
   }

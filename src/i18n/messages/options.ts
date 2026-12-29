@@ -7,14 +7,41 @@ export type OptionsMessages = {
   storeRatingManualHint: (store: string) => string;
   agentHeading: string;
   agentIntro: string;
-  agentServiceLabel: string;
-  agentServiceHint: string;
   agentAdvancedSettings: string;
   agentProtocolLabel: string;
-  agentProtocolHint: string;
   agentProtocolChat: string;
   agentProtocolResponses: string;
+  agentProtocolAnthropic: string;
+  agentProtocolAuto: string;
+  agentProtocolDetect: string;
+  agentProtocolRedetect: string;
+  agentProtocolDetecting: string;
+  agentProtocolDetectHint: string;
+  agentProtocolAdopted: string;
+  agentProtocolNotFound: string;
+  agentProtocolAuthFailed: (status: number) => string;
+  agentProtocolHttpError: (status: number) => string;
+  agentProtocolNetworkError: string;
+  agentProtocolTimeout: string;
+  agentModelDetect: string;
+  agentModelRedetect: string;
+  agentModelDetecting: string;
+  agentModelTestCandidates: string;
+  agentModelTestingCandidates: string;
+  agentModelDetectedSummary: (count: number) => string;
+  agentModelDetectedEmpty: string;
+  agentModelDetectHint: string;
+  agentModelCandidateAvailable: string;
+  agentModelCandidateFailed: string;
+  agentModelCandidateTesting: string;
+  agentModelCandidateUntested: string;
+  agentModelTestSummary: (available: number, total: number) => string;
+  agentModelTestCurrent: string;
+  agentApiKeyShow: string;
+  agentApiKeyHide: string;
+  agentSavedKeyBadge: string;
   agentBaseUrlLabel: string;
+  agentProviderCustomLabel: string;
   agentBaseUrlHint: string;
   agentBaseUrlPlaceholder: string;
   agentProviderContextWindowLabel: string;
@@ -27,11 +54,6 @@ export type OptionsMessages = {
   agentContextWindowRange: string;
   agentModelLabel: string;
   agentModelHint: string;
-  agentDeepSeekModelHint: string;
-  agentMiniMaxChina: string;
-  agentMiniMaxGlobal: string;
-  agentMiniMaxModelHint: string;
-  agentGetKeyLink: (provider: string) => string;
   agentReplaceKeyHint: (provider: string) => string;
   agentApiKeyLabel: string;
   agentApiKeyHint: string;
@@ -155,14 +177,43 @@ export const enOptionsMessages: OptionsMessages = {
   agentHeading: "2. Cubby",
   agentIntro:
     "Connect an AI service. Cubby sends requests directly to it and shows the results in the extension.",
-  agentServiceLabel: "AI service",
-  agentServiceHint: "Choose the AI service Cubby uses.",
-  agentAdvancedSettings: "Advanced settings",
+    agentAdvancedSettings: "Advanced settings",
   agentProtocolLabel: "API protocol",
-  agentProtocolHint: "Choose the API supported by this custom service.",
   agentProtocolChat: "Chat Completions",
   agentProtocolResponses: "Responses API",
+  agentProtocolAnthropic: "Anthropic Messages",
+  agentProtocolAuto: "Auto-detect",
+  agentProtocolDetect: "Detect protocol",
+  agentProtocolRedetect: "Detect again",
+  agentProtocolDetecting: "Detecting protocols…",
+  agentProtocolDetectHint:
+    "Probe the protocols supported by this service in parallel. Nothing is saved during detection.",
+  agentProtocolAdopted: "Adopted",
+  agentProtocolNotFound: "No usable protocol was detected. Choose one manually.",
+  agentProtocolAuthFailed: (status) => `API key rejected (${status})`,
+  agentProtocolHttpError: (status) => `Unexpected response (${status})`,
+  agentProtocolNetworkError: "Network error",
+  agentProtocolTimeout: "Request timed out",
+  agentModelDetect: "Detect models",
+  agentModelRedetect: "Detect models again",
+  agentModelDetecting: "Detecting models…",
+  agentModelTestCandidates: "Test candidates",
+  agentModelTestingCandidates: "Testing candidates…",
+  agentModelDetectedSummary: (count) => `Found ${count} model${count === 1 ? "" : "s"}`,
+  agentModelDetectedEmpty: "The service returned no models. Enter a model ID manually.",
+  agentModelDetectHint:
+    "Reads the model list returned by the service. Use Test candidates to check which models are available.",
+  agentModelCandidateAvailable: "Available",
+  agentModelCandidateFailed: "Failed",
+  agentModelCandidateTesting: "Testing",
+  agentModelCandidateUntested: "Not tested",
+  agentModelTestSummary: (available, total) => `${available} of ${total} available`,
+  agentModelTestCurrent: "Test this model",
+  agentApiKeyShow: "Show API key",
+  agentApiKeyHide: "Hide API key",
+  agentSavedKeyBadge: "Saved · leave blank to keep",
   agentBaseUrlLabel: "Base URL",
+  agentProviderCustomLabel: "Custom AI service",
   agentBaseUrlHint:
     "Enter the /v1 Base URL provided by this service. BGSM only contacts its configured origin.",
   agentBaseUrlPlaceholder: "https://api.example.com/v1",
@@ -178,11 +229,6 @@ export const enOptionsMessages: OptionsMessages = {
   agentContextWindowRange: "Enter a whole number from 4,096 to 2,000,000.",
   agentModelLabel: "Model",
   agentModelHint: "Use any model ID supported by this service.",
-  agentDeepSeekModelHint: "Use Pro for complex tasks or Flash for quick lookups. Both support a 1M-token context window and have thinking on by default.",
-  agentMiniMaxChina: "MiniMax (China)",
-  agentMiniMaxGlobal: "MiniMax (Global)",
-  agentMiniMaxModelHint: "All four models support a 1M-token context window and have thinking on by default. M4 Highspeed requires a pay-as-you-go key.",
-  agentGetKeyLink: (provider) => `Get a ${provider} API key`,
   agentReplaceKeyHint: (provider) => `Saving will replace the key for ${provider} on this device. You can test the connection first.`,
   agentApiKeyLabel: "API key",
   agentApiKeyHint: "Stored encrypted on this device.",
@@ -339,14 +385,41 @@ export const zhOptionsMessages: OptionsMessages = {
   agentHeading: "2. Cubby",
   agentIntro:
     "连接 AI 服务后，Cubby 会直接向该服务发送请求，并在扩展内显示结果。",
-  agentServiceLabel: "AI 服务",
-  agentServiceHint: "选择 Cubby 使用的 AI 服务。",
-  agentAdvancedSettings: "高级设置",
+    agentAdvancedSettings: "高级设置",
   agentProtocolLabel: "API 协议",
-  agentProtocolHint: "选择这个自定义服务支持的 API。",
-  agentProtocolChat: "Chat Completions",
+  agentProtocolChat: "OpenAI 兼容",
   agentProtocolResponses: "Responses API",
+  agentProtocolAnthropic: "Anthropic",
+  agentProtocolAuto: "自动检测",
+  agentProtocolDetect: "检测协议",
+  agentProtocolRedetect: "重新检测",
+  agentProtocolDetecting: "正在检测协议…",
+  agentProtocolDetectHint: "并发探测这个服务支持的协议，检测过程不保存配置。",
+  agentProtocolAdopted: "已采用",
+  agentProtocolNotFound: "未识别到可用协议，请手动选择。",
+  agentProtocolAuthFailed: (status) => `API 密钥校验失败（${status}）`,
+  agentProtocolHttpError: (status) => `服务返回异常（${status}）`,
+  agentProtocolNetworkError: "网络错误",
+  agentProtocolTimeout: "请求超时",
+  agentModelDetect: "自动检测模型",
+  agentModelRedetect: "重新检测模型",
+  agentModelDetecting: "正在检测模型…",
+  agentModelTestCandidates: "测试候选",
+  agentModelTestingCandidates: "正在测试候选…",
+  agentModelDetectedSummary: (count) => `已发现 ${count} 个模型`,
+  agentModelDetectedEmpty: "服务没有返回模型列表，请手动填写模型 ID。",
+  agentModelDetectHint: "读取服务返回的模型列表；点击测试候选可验证模型是否可用。",
+  agentModelCandidateAvailable: "可用",
+  agentModelCandidateFailed: "失败",
+  agentModelCandidateTesting: "测试中",
+  agentModelCandidateUntested: "未测试",
+  agentModelTestSummary: (available, total) => `${total} 个模型中 ${available} 个可用`,
+  agentModelTestCurrent: "测试此模型",
+  agentApiKeyShow: "显示密钥",
+  agentApiKeyHide: "隐藏密钥",
+  agentSavedKeyBadge: "已保存，留空沿用",
   agentBaseUrlLabel: "Base URL",
+  agentProviderCustomLabel: "自定义 AI 服务",
   agentBaseUrlHint:
     "填写服务提供的 /v1 Base URL。BGSM 只会访问其配置的 origin。",
   agentBaseUrlPlaceholder: "https://api.example.com/v1",
@@ -362,11 +435,6 @@ export const zhOptionsMessages: OptionsMessages = {
   agentContextWindowRange: "请输入 4,096 到 2,000,000 之间的整数。",
   agentModelLabel: "模型",
   agentModelHint: "填写这个服务支持的 model ID，之后也可以再改。",
-  agentDeepSeekModelHint: "复杂整理建议用 Pro，快速查询可选 Flash。两者均支持 1M 上下文，默认开启思考。",
-  agentMiniMaxChina: "MiniMax（中国站）",
-  agentMiniMaxGlobal: "MiniMax（国际站）",
-  agentMiniMaxModelHint: "四款模型均支持 1M 上下文，默认开启思考。M4 Highspeed 仅支持按量付费密钥。",
-  agentGetKeyLink: (provider) => `获取 ${provider} API 密钥`,
   agentReplaceKeyHint: (provider) => `保存会替换本机的 ${provider} 密钥。你可以先测试连接。`,
   agentApiKeyLabel: "API 密钥",
   agentApiKeyHint: "只保存在本机，并会加密存储。",
