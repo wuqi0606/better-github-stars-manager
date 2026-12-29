@@ -50,6 +50,8 @@
 
 扩展基于 Manifest V3。安装后打开 `https://github.com/{you}?tab=stars`，管理器会出现在 Stars 页面中。
 
+也可以从 [GitHub Releases](../../releases/latest) 手动下载通用压缩包安装到 Chrome 或 Edge：下载 ZIP 并解压到固定文件夹，在 `chrome://extensions` 或 `edge://extensions` 开启“开发者模式”，点击“加载已解压的扩展程序”选择解压后的文件夹。同一个包同时适用于 Chrome 和 Edge，手动加载版不会自动更新。
+
 ### 首次同步
 
 1. 打开扩展 **Options** 页
